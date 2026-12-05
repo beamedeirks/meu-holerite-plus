@@ -1,0 +1,818 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8e4ed5e1-cfd4-49d0-b2b5-d39faf256319",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "forma_pagamento"
+      ],
+      "writes": [
+        "s|enum|public.forma_pagamento",
+        "n|enum|public.forma_pagamento",
+        "e|enum|public.forma_pagamento",
+        "n|type|public.forma_pagamento"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "regime"
+      ],
+      "writes": [
+        "s|enum|public.regime",
+        "n|enum|public.regime",
+        "e|enum|public.regime",
+        "n|type|public.regime"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "tratamento_horas_extras"
+      ],
+      "writes": [
+        "s|enum|public.tratamento_horas_extras",
+        "n|enum|public.tratamento_horas_extras",
+        "e|enum|public.tratamento_horas_extras",
+        "n|type|public.tratamento_horas_extras"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "colaboradores"
+      ],
+      "writes": [
+        "s|tbl|public.colaboradores",
+        "n|tbl|public.colaboradores",
+        "e|tbl|public.colaboradores",
+        "n|rel|public.colaboradores",
+        "n|type|public.colaboradores",
+        "n|rel|public.colaboradores_pkey",
+        "n|rel|public.colaboradores_email_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.regime"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_clt"
+      ],
+      "writes": [
+        "s|tbl|public.configuracoes_clt",
+        "n|tbl|public.configuracoes_clt",
+        "e|tbl|public.configuracoes_clt",
+        "n|rel|public.configuracoes_clt",
+        "n|type|public.configuracoes_clt",
+        "n|rel|public.configuracoes_clt_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.tratamento_horas_extras",
+        "n|enum|public.forma_pagamento"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_pj"
+      ],
+      "writes": [
+        "s|tbl|public.configuracoes_pj",
+        "n|tbl|public.configuracoes_pj",
+        "e|tbl|public.configuracoes_pj",
+        "n|rel|public.configuracoes_pj",
+        "n|type|public.configuracoes_pj",
+        "n|rel|public.configuracoes_pj_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|tbl|public.horas_mensais",
+        "n|tbl|public.horas_mensais",
+        "e|tbl|public.horas_mensais",
+        "n|rel|public.horas_mensais",
+        "n|type|public.horas_mensais",
+        "n|rel|public.horas_mensais_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_clt"
+      ],
+      "writes": [
+        "s|fk|public.configuracoes_clt.configuracoes_clt_colaborador_id_colaboradores_id_fkey",
+        "n|fk|public.configuracoes_clt.configuracoes_clt_colaborador_id_colaboradores_id_fkey",
+        "e|fk|public.configuracoes_clt.configuracoes_clt_colaborador_id_colaboradores_id_fkey",
+        "n|con|public.configuracoes_clt.configuracoes_clt_colaborador_id_colaboradores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public",
+        "n|tbl|public.colaboradores",
+        "n|sch|public",
+        "n|col|public.configuracoes_clt.colaborador_id",
+        "n|col|public.colaboradores.id",
+        "e|uniqueness|public.colaboradores.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_pj"
+      ],
+      "writes": [
+        "s|fk|public.configuracoes_pj.configuracoes_pj_colaborador_id_colaboradores_id_fkey",
+        "n|fk|public.configuracoes_pj.configuracoes_pj_colaborador_id_colaboradores_id_fkey",
+        "e|fk|public.configuracoes_pj.configuracoes_pj_colaborador_id_colaboradores_id_fkey",
+        "n|con|public.configuracoes_pj.configuracoes_pj_colaborador_id_colaboradores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_pj",
+        "n|sch|public",
+        "n|tbl|public.colaboradores",
+        "n|sch|public",
+        "n|col|public.configuracoes_pj.colaborador_id",
+        "n|col|public.colaboradores.id",
+        "e|uniqueness|public.colaboradores.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|fk|public.horas_mensais.horas_mensais_colaborador_id_colaboradores_id_fkey",
+        "n|fk|public.horas_mensais.horas_mensais_colaborador_id_colaboradores_id_fkey",
+        "e|fk|public.horas_mensais.horas_mensais_colaborador_id_colaboradores_id_fkey",
+        "n|con|public.horas_mensais.horas_mensais_colaborador_id_colaboradores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public",
+        "n|tbl|public.colaboradores",
+        "n|sch|public",
+        "n|col|public.horas_mensais.colaborador_id",
+        "n|col|public.colaboradores.id",
+        "e|uniqueness|public.colaboradores.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "colaboradores",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "configuracoes_clt",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "configuracoes_pj",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "horas_mensais",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "forma_pagamento",
+      "values": [
+        "integral",
+        "adiantamento"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "regime",
+      "values": [
+        "CLT",
+        "PJ"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "tratamento_horas_extras",
+      "values": [
+        "banco",
+        "pago"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "email",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "password_hash",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "nome",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "cargo",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "regime",
+      "type": "regime",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "salario_centavos",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "horas_semanais_contrato",
+      "type": "numeric(4,1)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "dependentes",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "data_admissao",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "criado_em",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "atualizado_em",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "colaborador_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "tratamento_horas_extras",
+      "type": "tratamento_horas_extras",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'banco'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "adicional_hora_extra",
+      "type": "numeric(4,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'0.5'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "horas_compensadas",
+      "type": "numeric(6,1)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'0'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "forma_pagamento",
+      "type": "forma_pagamento",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'integral'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "percentual_adiantamento",
+      "type": "numeric(3,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'0.4'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "horas_sobreaviso_mes",
+      "type": "numeric(5,1)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'0'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "vale_alimentacao_centavos",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "desconto_vale_alimentacao_centavos",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "criado_em",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "atualizado_em",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "colaborador_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "aliquota_impostos",
+      "type": "numeric(5,4)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'0.06'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "dias_recesso_remunerado",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "paga_hora_excedente",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "criado_em",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "atualizado_em",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "colaborador_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "ano",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "mes",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "horas_semanais",
+      "type": "numeric(4,1)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "configuracoes_clt_colaborador_id_colaboradores_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "colaborador_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "colaboradores",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "configuracoes_pj_colaborador_id_colaboradores_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "colaborador_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "colaboradores",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "horas_mensais_colaborador_id_colaboradores_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "colaborador_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "colaboradores",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "horas_mensais_pkey",
+      "columns": [
+        "colaborador_id",
+        "ano",
+        "mes"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "colaboradores_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_clt",
+      "name": "configuracoes_clt_pkey",
+      "columns": [
+        "colaborador_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "configuracoes_pj",
+      "name": "configuracoes_pj_pkey",
+      "columns": [
+        "colaborador_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "colaboradores_email_key",
+      "nameExplicit": false,
+      "columns": [
+        "email"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "salario_positivo",
+      "value": "\"salario_centavos\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "colaboradores",
+      "name": "horas_contrato_validas",
+      "value": "\"horas_semanais_contrato\" > 0 AND \"horas_semanais_contrato\" <= 60",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "horas_mensais",
+      "name": "mes_valido",
+      "value": "\"mes\" BETWEEN 1 AND 12",
+      "entityType": "checks"
+    }
+  ]
+}
