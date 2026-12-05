@@ -4,6 +4,11 @@
   "description": "Simulador da vida financeira do colaborador: banco de horas, 13º, férias e salário mensal",
   "scripts": {
     "install:all": "npm --prefix apps/api install && npm --prefix apps/web install",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:seed": "npm --prefix apps/api run db:seed",
+    "db:generate": "npm --prefix apps/api run db:generate --",
+    "db:studio": "npm --prefix apps/api run db:studio",
     "dev:api": "npm --prefix apps/api run start:dev",
     "dev:web": "npm --prefix apps/web run dev",
     "test": "npm --prefix apps/api test && npm --prefix apps/api run test:e2e",

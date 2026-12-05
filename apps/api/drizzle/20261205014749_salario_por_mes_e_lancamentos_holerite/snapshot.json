@@ -1,0 +1,209 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9712342f-3a87-4254-8529-b85a7bb39b5d",
+  "prevIds": [
+    "11717ecc-b9d9-4fcc-8de0-e0f41e82a8f1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "salario_centavos"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.salario_centavos",
+        "n|col|public.horas_mensais.salario_centavos",
+        "e|col|public.horas_mensais.salario_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "minutos_sobreaviso_lancados"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.minutos_sobreaviso_lancados",
+        "n|col|public.horas_mensais.minutos_sobreaviso_lancados",
+        "e|col|public.horas_mensais.minutos_sobreaviso_lancados"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "minutos_banco_normal_lancados"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.minutos_banco_normal_lancados",
+        "n|col|public.horas_mensais.minutos_banco_normal_lancados",
+        "e|col|public.horas_mensais.minutos_banco_normal_lancados"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "minutos_banco_100_lancados"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.minutos_banco_100_lancados",
+        "n|col|public.horas_mensais.minutos_banco_100_lancados",
+        "e|col|public.horas_mensais.minutos_banco_100_lancados"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|ck|public.horas_mensais.salario_mes_positivo",
+        "n|ck|public.horas_mensais.salario_mes_positivo",
+        "e|ck|public.horas_mensais.salario_mes_positivo",
+        "n|con|public.horas_mensais.salario_mes_positivo"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public",
+        "n|col|public.horas_mensais.salario_centavos"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|ck|public.horas_mensais.lancamentos_validos",
+        "n|ck|public.horas_mensais.lancamentos_validos",
+        "e|ck|public.horas_mensais.lancamentos_validos",
+        "n|con|public.horas_mensais.lancamentos_validos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public",
+        "n|col|public.horas_mensais.minutos_sobreaviso_lancados",
+        "n|col|public.horas_mensais.minutos_banco_normal_lancados",
+        "n|col|public.horas_mensais.minutos_banco_100_lancados"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "salario_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "minutos_sobreaviso_lancados",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "minutos_banco_normal_lancados",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "minutos_banco_100_lancados",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "salario_mes_positivo",
+        "value": "\"salario_centavos\" IS NULL OR \"salario_centavos\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "lancamentos_validos",
+        "value": "COALESCE(\"minutos_sobreaviso_lancados\", 0) >= 0 AND COALESCE(\"minutos_banco_normal_lancados\", 0) >= 0 AND COALESCE(\"minutos_banco_100_lancados\", 0) >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

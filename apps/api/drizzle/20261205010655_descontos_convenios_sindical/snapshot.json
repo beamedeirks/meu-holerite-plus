@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "91b45e81-a1ef-4ad5-b142-15d6e5a21b52",
+  "prevIds": [
+    "8e4ed5e1-cfd4-49d0-b2b5-d39faf256319"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "desconto_convenio_medico_centavos"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.desconto_convenio_medico_centavos",
+        "n|col|public.configuracoes_clt.desconto_convenio_medico_centavos",
+        "e|col|public.configuracoes_clt.desconto_convenio_medico_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "desconto_convenio_odontologico_centavos"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.desconto_convenio_odontologico_centavos",
+        "n|col|public.configuracoes_clt.desconto_convenio_odontologico_centavos",
+        "e|col|public.configuracoes_clt.desconto_convenio_odontologico_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "contribuicao_sindical_centavos"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.contribuicao_sindical_centavos",
+        "n|col|public.configuracoes_clt.contribuicao_sindical_centavos",
+        "e|col|public.configuracoes_clt.contribuicao_sindical_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "desconto_convenio_medico_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "desconto_convenio_odontologico_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "contribuicao_sindical_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
