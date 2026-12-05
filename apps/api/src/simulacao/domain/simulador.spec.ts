@@ -13,15 +13,22 @@ const base: Colaborador = {
   dependentes: 0,
   dataAdmissao: '2020-01-01',
   horasMediasSemanaisPorMes: [45, 46, 48, 44, 47, 50, 44, 46, 49, 48, 47, 44],
+  diasSobreavisoPorMes: Array(12).fill(0),
   clt: {
     tratamentoHorasExtras: 'banco',
     adicionalHoraExtra: 0.5,
-    horasCompensadas: 16,
+    horasCompensadas: 0,
+    periodoFechamentoBanco: 3,
+    diaFechamentoBanco: 20,
+    mesReferenciaFechamentoBanco: 12,
     formaPagamento: 'integral',
     percentualAdiantamento: 0.4,
-    horasSobreavisoMes: 0,
+    horasPorDiaSobreaviso: 24,
     valeAlimentacao: 0,
     descontoValeAlimentacao: 0,
+    descontoConvenioMedico: 0,
+    descontoConvenioOdontologico: 0,
+    contribuicaoSindical: 0,
   },
 };
 
@@ -83,13 +90,10 @@ describe('férias', () => {
 });
 
 describe('simulação CLT', () => {
-  it('banco de horas: saldo anual menos compensações, valorado com adicional', () => {
+  it('banco de horas não integra 13º/férias', () => {
     const s = simularCLT(base, parametrosIniciais(base, 2026));
     expect(s.divisor).toBe(220);
     expect(s.horas.horasExcedentesAno).toBeCloseTo(130, 1);
-    expect(s.bancoDeHoras.saldoHoras).toBeCloseTo(114, 1);
-    expect(s.bancoDeHoras.valor).toBeCloseTo(5829.55, 1);
-    // banco de horas não integra 13º/férias
     expect(s.mediaVariaveis).toBe(0);
     expect(s.decimoTerceiro.bruto).toBe(7500);
     expect(s.decimoTerceiro.primeiraParcela).toBe(3750);
@@ -138,30 +142,39 @@ describe('salário mensal (CLT)', () => {
   const c: Colaborador = {
     ...base,
     salario: 4400,
+    // sem horas extras: o mês 3 é de fechamento do banco e não deve somar nada
+    horasMediasSemanaisPorMes: Array(12).fill(44),
     clt: {
       ...base.clt!,
       formaPagamento: 'integral',
       percentualAdiantamento: 0.4,
-      horasSobreavisoMes: 0,
       valeAlimentacao: 800,
       descontoValeAlimentacao: 40,
     },
   };
   const p0 = { ...parametrosIniciais(c, 2026), mesReferencia: 3 };
 
-  it('sobreaviso vale 1/3 da hora normal; acionamento e banco pago, hora extra', () => {
+  it('sobreaviso: dias do mês × 24 h × 1/3 da hora normal; acionamento como hora extra', () => {
     // 4400 / 220 = R$ 20/h → sobreaviso R$ 6,67/h, hora extra R$ 30/h
-    const s = simularCLT(c, { ...p0, horasSobreavisoMes: 30, horasAcionamentoMes: 2, horasBancoReceberMes: 10 });
-    expect(s.mensal.proventos.sobreaviso).toBe(200);
+    const dias = [2, 4, 5, 2, 7, 2, 3, 4, 2, 6, 2, 3];
+    const s = simularCLT(c, { ...p0, diasSobreavisoPorMes: dias, horasAcionamentoMes: 2 });
+    // março: 5 dias × 24 h = 120 h × 20 / 3 = 800
+    expect(s.mensal.diasSobreaviso).toBe(5);
+    expect(s.mensal.horasSobreaviso).toBe(120);
+    expect(s.mensal.proventos.sobreaviso).toBe(800);
     expect(s.mensal.proventos.acionamentoSobreaviso).toBe(60);
-    expect(s.mensal.proventos.bancoDeHoras).toBe(300);
-    expect(s.mensal.bruto).toBe(4960);
+    expect(s.mensal.bruto).toBe(5260);
+    // ano: 42 dias × 24 h = 1008 h × 20 / 3
+    expect(s.sobreavisoAno).toEqual({ dias: 42, horas: 1008, valor: 6720 });
+    // maio (7 dias) paga mais que março
+    const maio = simularCLT(c, { ...p0, mesReferencia: 5, diasSobreavisoPorMes: dias });
+    expect(maio.mensal.proventos.sobreaviso).toBeCloseTo(1120, 2);
   });
 
-  it('horas do banco pagas no mês saem do saldo', () => {
-    const sem = simularCLT(c, p0);
-    const com = simularCLT(c, { ...p0, horasBancoReceberMes: 10 });
-    expect(com.bancoDeHoras.saldoHoras).toBeCloseTo(sem.bancoDeHoras.saldoHoras - 10, 2);
+  it('horas por dia de sobreaviso configuráveis', () => {
+    const s = simularCLT(c, { ...p0, diasSobreavisoPorMes: Array(12).fill(2), horasPorDiaSobreaviso: 12 });
+    expect(s.mensal.horasSobreaviso).toBe(24);
+    expect(s.mensal.proventos.sobreaviso).toBe(160);
   });
 
   it('desconta o vale-alimentação e soma o benefício à parte', () => {
@@ -169,6 +182,24 @@ describe('salário mensal (CLT)', () => {
     expect(s.mensal.descontoValeAlimentacao).toBe(40);
     expect(s.mensal.liquido).toBeCloseTo(s.mensal.bruto - s.mensal.inss - s.mensal.irrf.imposto - 40, 2);
     expect(s.mensal.totalComBeneficios).toBeCloseTo(s.mensal.liquido + 800, 2);
+  });
+
+  it('convênios e contribuição sindical saem do líquido sem mexer nos impostos', () => {
+    const sem = simularCLT(c, p0);
+    const com = simularCLT(c, { ...p0, descontoConvenioMedico: 250, descontoConvenioOdontologico: 35.5, contribuicaoSindical: 44 });
+    expect(com.mensal.inss).toBe(sem.mensal.inss);
+    expect(com.mensal.irrf.imposto).toBe(sem.mensal.irrf.imposto);
+    expect(com.mensal.descontoConvenioMedico).toBe(250);
+    expect(com.mensal.descontoConvenioOdontologico).toBe(35.5);
+    expect(com.mensal.contribuicaoSindical).toBe(44);
+    expect(com.mensal.liquido).toBeCloseTo(sem.mensal.liquido - 329.5, 2);
+  });
+
+  it('com adiantamento, os descontos caem no saldo do 5º dia útil', () => {
+    const s = simularCLT(c, { ...p0, formaPagamento: 'adiantamento', descontoConvenioMedico: 200 });
+    const [adiant, saldo] = s.mensal.pagamentos;
+    expect(adiant.valor).toBe(1760);
+    expect(saldo.valor).toBeCloseTo(s.mensal.liquido - 1760, 2);
   });
 
   it('integral: um pagamento no 5º dia útil do mês seguinte', () => {

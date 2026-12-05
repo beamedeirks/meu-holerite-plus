@@ -10,6 +10,7 @@ import {
 import { z } from 'zod';
 import { ColaboradoresModule } from '../colaboradores/colaboradores.module.js';
 import { ColaboradoresRepository } from '../colaboradores/colaboradores.repository.js';
+import { cadastroSchema, emailSchema, type Cadastro } from '../colaboradores/perfil.js';
 import type { Colaborador } from '../simulacao/domain/tipos.js';
 
 declare module '@nestjs/authentication' {
@@ -19,7 +20,7 @@ declare module '@nestjs/authentication' {
 }
 
 export const signInSchema = z.object({
-  email: z.email(),
+  email: emailSchema,
   password: z.string().min(1),
 });
 export type SignInDto = z.infer<typeof signInSchema>;
@@ -49,6 +50,15 @@ export class AuthController {
     private readonly signInService: SignInService,
   ) {}
 
+  /** Cadastro na home: cria a conta e já entra (sessão criada pelo SignInService). */
+  @Post('sign-up')
+  async signUp(@Body({ schema: cadastroSchema }) body: Cadastro) {
+    const { password, ...dados } = body;
+    const { id } = await this.repo.criar(dados, await this.passwordHasher.hash(password));
+    await this.signInService.signIn(id, { method: 'password' });
+    return this.repo.findById(id);
+  }
+
   @Post('sign-in')
   @HttpCode(200)
   async signIn(@Body({ schema: signInSchema }) body: SignInDto) {
@@ -59,7 +69,7 @@ export class AuthController {
     if (!valido || !found?.passwordHash) {
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
-    await this.signInService.signIn(found.colaborador.id, { method: 'password' });
+    await this.signInService.signIn(found.id, { method: 'password' });
     return { ok: true };
   }
 

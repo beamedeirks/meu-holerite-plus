@@ -1,0 +1,350 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "11717ecc-b9d9-4fcc-8de0-e0f41e82a8f1",
+  "prevIds": [
+    "91b45e81-a1ef-4ad5-b142-15d6e5a21b52"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "periodo_fechamento_banco"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.periodo_fechamento_banco",
+        "n|col|public.configuracoes_clt.periodo_fechamento_banco",
+        "e|col|public.configuracoes_clt.periodo_fechamento_banco"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "dia_fechamento_banco"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.dia_fechamento_banco",
+        "n|col|public.configuracoes_clt.dia_fechamento_banco",
+        "e|col|public.configuracoes_clt.dia_fechamento_banco"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "mes_referencia_fechamento_banco"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.mes_referencia_fechamento_banco",
+        "n|col|public.configuracoes_clt.mes_referencia_fechamento_banco",
+        "e|col|public.configuracoes_clt.mes_referencia_fechamento_banco"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "horas_por_dia_sobreaviso"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.horas_por_dia_sobreaviso",
+        "n|col|public.configuracoes_clt.horas_por_dia_sobreaviso",
+        "e|col|public.configuracoes_clt.horas_por_dia_sobreaviso"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "dias_sobreaviso"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.dias_sobreaviso",
+        "n|col|public.horas_mensais.dias_sobreaviso",
+        "e|col|public.horas_mensais.dias_sobreaviso"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "horas_sobreaviso_mes"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.horas_sobreaviso_mes",
+        "n|col|public.configuracoes_clt.horas_sobreaviso_mes",
+        "e|col|public.configuracoes_clt.horas_sobreaviso_mes"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_clt"
+      ],
+      "writes": [
+        "s|ck|public.configuracoes_clt.periodo_fechamento_valido",
+        "n|ck|public.configuracoes_clt.periodo_fechamento_valido",
+        "e|ck|public.configuracoes_clt.periodo_fechamento_valido",
+        "n|con|public.configuracoes_clt.periodo_fechamento_valido"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public",
+        "n|col|public.configuracoes_clt.periodo_fechamento_banco"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_clt"
+      ],
+      "writes": [
+        "s|ck|public.configuracoes_clt.dia_fechamento_valido",
+        "n|ck|public.configuracoes_clt.dia_fechamento_valido",
+        "e|ck|public.configuracoes_clt.dia_fechamento_valido",
+        "n|con|public.configuracoes_clt.dia_fechamento_valido"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public",
+        "n|col|public.configuracoes_clt.dia_fechamento_banco"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_clt"
+      ],
+      "writes": [
+        "s|ck|public.configuracoes_clt.mes_referencia_fechamento_valido",
+        "n|ck|public.configuracoes_clt.mes_referencia_fechamento_valido",
+        "e|ck|public.configuracoes_clt.mes_referencia_fechamento_valido",
+        "n|con|public.configuracoes_clt.mes_referencia_fechamento_valido"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public",
+        "n|col|public.configuracoes_clt.mes_referencia_fechamento_banco"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "configuracoes_clt"
+      ],
+      "writes": [
+        "s|ck|public.configuracoes_clt.horas_por_dia_sobreaviso_validas",
+        "n|ck|public.configuracoes_clt.horas_por_dia_sobreaviso_validas",
+        "e|ck|public.configuracoes_clt.horas_por_dia_sobreaviso_validas",
+        "n|con|public.configuracoes_clt.horas_por_dia_sobreaviso_validas"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public",
+        "n|col|public.configuracoes_clt.horas_por_dia_sobreaviso"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|ck|public.horas_mensais.dias_sobreaviso_validos",
+        "n|ck|public.horas_mensais.dias_sobreaviso_validos",
+        "e|ck|public.horas_mensais.dias_sobreaviso_validos",
+        "n|con|public.horas_mensais.dias_sobreaviso_validos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public",
+        "n|col|public.horas_mensais.dias_sobreaviso"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "periodo_fechamento_banco",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "3",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "dia_fechamento_banco",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "20",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "mes_referencia_fechamento_banco",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "12",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "horas_por_dia_sobreaviso",
+        "type": "numeric(3,1)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'24'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "dias_sobreaviso",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "periodo_fechamento_valido",
+        "value": "\"periodo_fechamento_banco\" IN (3, 6)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "dia_fechamento_valido",
+        "value": "\"dia_fechamento_banco\" BETWEEN 1 AND 31",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "mes_referencia_fechamento_valido",
+        "value": "\"mes_referencia_fechamento_banco\" BETWEEN 1 AND 12",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "horas_por_dia_sobreaviso_validas",
+        "value": "\"horas_por_dia_sobreaviso\" > 0 AND \"horas_por_dia_sobreaviso\" <= 24",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "dias_sobreaviso_validos",
+        "value": "\"dias_sobreaviso\" BETWEEN 0 AND 31",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"configuracoes_clt\",\"horas_sobreaviso_mes\"]"
+    }
+  ]
+}

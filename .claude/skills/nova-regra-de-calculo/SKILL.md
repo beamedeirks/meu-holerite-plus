@@ -16,7 +16,7 @@ O cálculo vive só na API. O front apenas coleta parâmetros e exibe o resultad
    - Valor inicial em `parametrosIniciais()` a partir do perfil.
 3. **Testes** (`simulador.spec.ts`): pelo menos um caso com valor calculado à mão e os limites (zero, máximo, regra que não se aplica).
 4. **Validação da API** (`apps/api/src/simulacao/simulacao.ts`): campo no `parametrosSchema` com limites coerentes. O `satisfies z.ZodType<ParametrosSimulacao>` acusa campos faltando.
-5. **Dados fictícios** (`apps/api/src/colaboradores/colaboradores.seed.ts`): preencha para os colaboradores de demonstração.
+5. **Persistência**, se o dado for do perfil (`Colaborador`): siga a skill `alterar-banco-de-dados` (coluna, migration, repositório, `atualizacaoPerfilSchema` e tela "Meus dados"). Preencha também `colaboradores.seed.ts`.
 6. **Tela** (`apps/web/src/Painel.tsx`): controle + linha no detalhamento. Os tipos chegam automaticamente via `apps/web/src/api.ts`.
 7. **Documentação**: se for regra de negócio, acrescente em "Regras de negócio já decididas" no `CLAUDE.md` da raiz.
 8. Valide: `npm test` na raiz, `npx tsc -b` em `apps/web` e, se mexeu na tela, abra o app e confira.
