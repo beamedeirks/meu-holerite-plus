@@ -29,11 +29,15 @@ function impostoTabela(baseCalculo: number): number {
   return Math.max(0, baseCalculo * faixa.aliquota - faixa.deducao)
 }
 
+/**
+ * Redução da Lei 15.270/2025, já em centavos. Até o limite de isenção, zera o imposto
+ * ("de modo que o imposto devido seja zero"), com qualquer dedução usada.
+ */
 function reducaoLei15270(rendimentosTributaveis: number, imposto: number): number {
   const r = REDUCAO_IR_2026
-  if (rendimentosTributaveis <= r.limiteIsencao) return Math.min(imposto, r.reducaoMaxima)
+  if (rendimentosTributaveis <= r.limiteIsencao) return imposto
   if (rendimentosTributaveis <= r.limiteReducaoParcial) {
-    return Math.min(imposto, Math.max(0, r.constante - r.fator * rendimentosTributaveis))
+    return Math.min(imposto, arredondar(Math.max(0, r.constante - r.fator * rendimentosTributaveis)))
   }
   return 0
 }
@@ -56,18 +60,20 @@ export interface ResultadoIRRF {
 /**
  * IRRF mensal. `rendimentosTributaveis` é o bruto tributável do pagamento.
  * Usa a dedução mais vantajosa entre a legal (INSS + dependentes) e a simplificada.
+ * Arredonda como o holerite: imposto da tabela e redução em centavos, e só então a diferença
+ * (ex.: R$ 5.940 → 550,66 − 187,74 = 362,92).
  */
 export function calcularIRRF(rendimentosTributaveis: number, opcoes: OpcoesIRRF): ResultadoIRRF {
   const deducaoLegal = opcoes.inss + opcoes.dependentes * IRRF_DEDUCAO_DEPENDENTE
   const usouSimplificado = opcoes.permitirSimplificado && IRRF_DESCONTO_SIMPLIFICADO > deducaoLegal
   const deducao = usouSimplificado ? IRRF_DESCONTO_SIMPLIFICADO : deducaoLegal
   const baseCalculo = Math.max(0, rendimentosTributaveis - deducao)
-  const bruto = impostoTabela(baseCalculo)
+  const bruto = arredondar(impostoTabela(baseCalculo))
   const reducao = reducaoLei15270(rendimentosTributaveis, bruto)
   return {
     baseCalculo: arredondar(baseCalculo),
-    impostoTabela: arredondar(bruto),
-    reducao: arredondar(reducao),
+    impostoTabela: bruto,
+    reducao,
     imposto: arredondar(bruto - reducao),
     usouSimplificado,
   }

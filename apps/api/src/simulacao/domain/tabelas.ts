@@ -38,7 +38,7 @@ export const IRRF_DESCONTO_SIMPLIFICADO = 607.2
 
 /**
  * Redução do IR mensal (Lei 15.270/2025), a partir de jan/2026:
- * - rendimentos tributáveis até R$ 5.000: redução de até R$ 312,89 (imposto zerado);
+ * - rendimentos tributáveis até R$ 5.000: imposto zerado (redução de até R$ 312,89 com o desconto simplificado);
  * - de R$ 5.000,01 a R$ 7.350: redução = 978,62 − 0,133145 × rendimentos;
  * - acima de R$ 7.350: sem redução.
  */
@@ -52,3 +52,6 @@ export const REDUCAO_IR_2026 = {
 
 /** Semanas por mês (52 semanas / 12 meses). */
 export const SEMANAS_POR_MES = 52 / 12
+
+/** FGTS: depósito mensal da empresa sobre a remuneração (Lei 8.036/90, art. 15). Não sai do líquido. */
+export const ALIQUOTA_FGTS = 0.08

@@ -4,3 +4,25 @@ const num = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 export const moeda = (v: number) => brl.format(v)
 export const horas = (v: number) => `${num.format(v)} h`
 export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+const pct = new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 2 })
+export const percentual = (v: number) => pct.format(v)
+
+/** Horas decimais → "hh:mm" do holerite (95,6333 → "95:38"). */
+export const hhmm = (h: number) => {
+  const minutos = Math.round(h * 60)
+  return `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, '0')}`
+}
+
+/**
+ * Lê horas como vêm no holerite ("95:38") ou decimais ("95,5", "95.5", "95").
+ * Vazio = null (não lançado). Texto inválido = undefined.
+ */
+export function lerHoras(texto: string): number | null | undefined {
+  const t = texto.trim()
+  if (t === '') return null
+  const hm = /^(\d{1,3}):([0-5]\d)$/.exec(t)
+  if (hm) return Number(hm[1]) + Number(hm[2]) / 60
+  if (/^\d{1,3}([.,]\d+)?$/.test(t)) return Number(t.replace(',', '.'))
+  return undefined
+}

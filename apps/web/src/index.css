@@ -98,3 +98,66 @@ h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; colo
 .pagamentos li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
 .pagamentos .data { background: #e8f0fb; color: var(--acento); border-radius: 4px; padding: 0.1rem 0.4rem; text-align: center; font-weight: 600; font-size: 0.8rem; }
 .pagamentos strong { font-variant-numeric: tabular-nums; }
+
+/* Perfil */
+.acoes { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.faixa-salvar {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  background: #e8f0fb; border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.9rem;
+}
+.faixa-salvar button { padding: 0.4rem 0.8rem; }
+
+/* Home: abas entrar / criar conta */
+.abas { display: grid; grid-template-columns: 1fr 1fr; background: var(--fundo); border-radius: 8px; padding: 4px; }
+.aba { background: transparent; color: var(--texto-sec); padding: 0.45rem; }
+.aba.ativa { background: var(--superficie); color: var(--texto); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+.linha-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.pequeno { font-size: 0.8rem; }
+.boas-vindas {
+  display: grid; gap: 0.25rem; background: #eaf6ee; border: 1px solid #cfe8d7; border-radius: 10px;
+  padding: 0.8rem 1rem; font-size: 0.9rem;
+}
+.boas-vindas .link { padding: 0; display: inline; }
+
+/* Banco de horas por ciclos */
+.ciclos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.ciclos li {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'periodo valor' 'saldo data';
+  gap: 0.15rem 0.6rem; align-items: center; font-size: 0.85rem; padding: 0.4rem 0.5rem;
+  border-radius: 6px; font-variant-numeric: tabular-nums; border-bottom: 1px dashed var(--borda);
+}
+.ciclos li.ciclo-atual { background: #e8f0fb; border-bottom-color: transparent; }
+.ciclos .periodo { grid-area: periodo; color: var(--texto); }
+.ciclos strong { grid-area: valor; text-align: right; white-space: nowrap; }
+.ciclos .saldo { grid-area: saldo; color: var(--texto-sec); font-size: 0.8rem; }
+.ciclos .saldo small { margin-left: 0.4rem; }
+.ciclos .data { grid-area: data; justify-self: end; color: var(--texto-sec); font-size: 0.75rem; }
+.sobreaviso-meses { margin-top: 0.5rem; }
+
+.comparacao { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; align-self: start; }
+.comparacao th, .comparacao td { padding: 0.4rem 0.5rem; border-bottom: 1px dashed var(--borda); text-align: right; white-space: nowrap; }
+.comparacao thead th { color: var(--texto-sec); font-weight: 600; font-size: 0.8rem; }
+.comparacao tbody th { text-align: left; color: var(--texto-sec); font-weight: normal; }
+.comparacao tr.total th, .comparacao tr.total td { font-weight: 700; color: var(--texto); border-bottom: 1px solid var(--borda); }
+
+/* Mês a mês */
+.tabela-rolagem { overflow-x: auto; }
+.mes-a-mes { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.mes-a-mes th, .mes-a-mes td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: middle; }
+.mes-a-mes thead th { font-size: 0.8rem; color: var(--texto-sec); font-weight: 600; white-space: nowrap; }
+.mes-a-mes .grupos th { border-bottom: none; padding-bottom: 0; text-transform: uppercase; letter-spacing: 0.03em; font-size: 0.72rem; }
+.mes-a-mes tbody th { font-weight: normal; white-space: nowrap; }
+.mes-a-mes .mes-nome { display: inline-block; width: 2.2rem; font-weight: 600; text-transform: capitalize; }
+.mes-a-mes input { width: 100%; min-width: 5.5rem; padding: 0.3rem 0.4rem; font-variant-numeric: tabular-nums; }
+.mes-a-mes .grupo-holerite { background: #f3f7fd; }
+.mes-a-mes input.diferente { border-color: var(--acento); background: #f3f7fd; }
+.mes-a-mes input.substituido { color: var(--texto-sec); text-decoration: line-through; }
+.mes-a-mes input[aria-invalid] { border-color: var(--erro); }
+.etiqueta { display: inline-block; margin-left: 0.3rem; font-size: 0.7rem; padding: 0 0.35rem; border-radius: 4px; background: var(--fundo); color: var(--texto-sec); border: 1px solid var(--borda); }
+.etiqueta.holerite { background: #e8f0fb; color: var(--acento); border-color: #c9dbf5; }
+.notas-mes { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.topo .acoes button.ativo { border-color: var(--acento); color: var(--acento); }
+.dados-mes { display: grid; gap: 0.4rem; }
+.dados-mes h3 { margin: 0.25rem 0 0; }
+details.ajustes summary { cursor: pointer; color: var(--acento); font-size: 0.9rem; }
+details.ajustes[open] { display: grid; gap: 0.6rem; }
