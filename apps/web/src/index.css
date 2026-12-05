@@ -1,0 +1,100 @@
+:root {
+  color-scheme: light;
+  --fundo: #f6f7f9;
+  --superficie: #ffffff;
+  --borda: #e3e6ea;
+  --texto: #191919;
+  --texto-sec: #666666;
+  --acento: #1f5fbf;
+  --serie-1: #257de0;
+  --erro: #c62828;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { margin: 0; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1rem; font-weight: 600; }
+
+.secundario { color: var(--texto-sec); margin: 0; font-size: 0.9rem; }
+.centro { text-align: center; margin-top: 4rem; color: var(--texto-sec); }
+.erro { color: var(--erro); }
+
+button {
+  font: inherit; border: 0; border-radius: 8px; padding: 0.6rem 1rem;
+  background: var(--acento); color: #fff; cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+.secundario-btn { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+.link { background: none; color: var(--acento); padding: 0.2rem 0; text-align: left; }
+
+input, select {
+  font: inherit; width: 100%; padding: 0.45rem 0.6rem; margin-top: 0.25rem;
+  border: 1px solid var(--borda); border-radius: 6px; background: var(--superficie);
+}
+input[type='range'] { padding: 0; }
+input[type='checkbox'] { width: auto; margin: 0 0.5rem 0 0; }
+label { display: block; font-size: 0.9rem; }
+
+/* Login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.login-cartao { width: min(420px, 100%); display: grid; gap: 1rem; }
+.demo summary { cursor: pointer; color: var(--texto-sec); font-size: 0.85rem; }
+.demo ul { padding-left: 1rem; margin: 0.5rem 0 0; }
+
+/* Painel */
+.pagina { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: grid; gap: 1rem; }
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.selo { background: #e8f0fb; color: var(--acento); border-radius: 4px; padding: 0 0.4rem; font-weight: 600; }
+
+.cartao {
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
+  padding: 1.25rem; display: grid; gap: 0.75rem; align-content: start;
+}
+.cartao-titulo { display: grid; gap: 0.2rem; }
+.grade-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.destaque { font-size: 1.75rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.controles { display: grid; gap: 0.6rem; }
+.check { display: flex; align-items: center; }
+.nota { font-size: 0.85rem; color: var(--texto-sec); margin: 0; background: var(--fundo); padding: 0.6rem; border-radius: 6px; }
+.aviso { font-size: 0.8rem; color: var(--texto-sec); text-align: center; }
+
+.linhas { margin: 0; display: grid; gap: 0.35rem; }
+.linhas div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed var(--borda); padding-bottom: 0.3rem; font-size: 0.9rem; }
+.linhas dt { color: var(--texto-sec); }
+.linhas dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+.kpi { display: grid; gap: 0.1rem; }
+.kpi strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+/* Gráfico de horas */
+.grafico svg { width: 100%; height: auto; display: block; }
+.grafico .grade { stroke: var(--borda); stroke-width: 1; }
+.grafico .eixo { fill: var(--texto-sec); font-size: 11px; }
+.grafico .barra { fill: var(--serie-1); }
+.grafico .barra-foco { fill: #1a5fae; }
+.grafico .referencia { stroke: var(--texto-sec); stroke-width: 2; stroke-dasharray: 6 4; }
+.grafico .dica rect { fill: var(--texto); }
+.grafico .dica text { fill: #fff; font-size: 11px; }
+.grafico .dica .dica-sec { fill: #cfcfcf; }
+.meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.35rem; margin-top: 0.5rem; }
+.meses label { text-align: center; font-size: 0.75rem; color: var(--texto-sec); }
+.meses input { text-align: center; padding: 0.3rem 0.1rem; font-size: 0.85rem; }
+
+@media (max-width: 720px) {
+  .meses { grid-template-columns: repeat(6, 1fr); }
+}
+
+/* Salário do mês */
+.largo { grid-column: 1 / -1; }
+.colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-sec); margin: 0.25rem 0 0; }
+.pagamentos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.pagamentos li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+.pagamentos .data { background: #e8f0fb; color: var(--acento); border-radius: 4px; padding: 0.1rem 0.4rem; text-align: center; font-weight: 600; font-size: 0.8rem; }
+.pagamentos strong { font-variant-numeric: tabular-nums; }

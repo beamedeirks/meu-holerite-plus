@@ -1,0 +1,12 @@
+{
+  "name": "meu-holerite-plus",
+  "private": true,
+  "description": "Simulador da vida financeira do colaborador: banco de horas, 13º, férias e salário mensal",
+  "scripts": {
+    "install:all": "npm --prefix apps/api install && npm --prefix apps/web install",
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "test": "npm --prefix apps/api test && npm --prefix apps/api run test:e2e",
+    "build": "npm --prefix apps/api run build && npm --prefix apps/web run build"
+  }
+}
