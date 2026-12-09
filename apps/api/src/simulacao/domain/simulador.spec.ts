@@ -172,7 +172,9 @@ describe('salário mensal (CLT)', () => {
     expect(s.mensal.horasSobreaviso).toBe(120);
     expect(s.mensal.proventos.sobreaviso).toBe(800);
     expect(s.mensal.proventos.acionamentoSobreaviso).toBe(60);
-    expect(s.mensal.bruto).toBe(5260);
+    // DSR sobre o acionamento (HE): 60 ÷ 26 dias úteis × 5 domingos de março = 11,54
+    expect(s.mensal.proventos.dsr).toBe(11.54);
+    expect(s.mensal.bruto).toBe(5271.54);
     // ano: 42 dias × 24 h = 1008 h × 20 / 3
     expect(s.sobreavisoAno).toEqual({ dias: 42, horas: 1008, valor: 6720 });
     // maio (7 dias) paga mais que março

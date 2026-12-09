@@ -13,6 +13,8 @@ export default function App() {
   // Muda a cada perfil salvo: remonta o painel para recarregar a simulação com os dados novos.
   const [versaoPerfil, setVersaoPerfil] = useState(0)
   const [boasVindas, setBoasVindas] = useState(false)
+  // Mês que a Simulação abre selecionado (ex.: "ver salário de jul" nas férias do Mês a mês).
+  const [mesInicial, setMesInicial] = useState<number | null>(null)
 
   const carregarPerfil = async () => {
     try {
@@ -69,7 +71,10 @@ export default function App() {
             type="button"
             className={`secundario-btn${tela === 'simulacao' ? ' ativo' : ''}`}
             aria-current={tela === 'simulacao' ? 'page' : undefined}
-            onClick={() => setTela('simulacao')}
+            onClick={() => {
+              setMesInicial(null)
+              setTela('simulacao')
+            }}
           >
             Simulação
           </button>
@@ -99,6 +104,10 @@ export default function App() {
           aoSalvar={perfilSalvo}
           aoCancelar={() => setTela('simulacao')}
           aoExpirar={() => setColaborador(null)}
+          aoVerSalario={(mes) => {
+            setMesInicial(mes)
+            setTela('simulacao')
+          }}
         />
       ) : tela === 'perfil' ? (
         <MeusDados
@@ -116,6 +125,7 @@ export default function App() {
           aoAbrirMeses={() => setTela('meses')}
           aoPerfilSalvo={perfilSalvo}
           boasVindas={boasVindas}
+          mesInicial={mesInicial ?? undefined}
         />
       )}
     </div>

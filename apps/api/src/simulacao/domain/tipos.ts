@@ -43,6 +43,13 @@ export interface Colaborador {
   pprPorMes?: number[]
   /** O que veio no holerite de cada mês (jan..dez): substitui a estimativa daquele mês. */
   lancamentosPorMes?: LancamentoHolerite[]
+  /** Quanto o holerite pagou em cada linha (R$), por mês: base da conferência do holerite. */
+  valoresPagosPorMes?: ValoresPagosHolerite[]
+  /**
+   * Férias programadas no ano (até 3 períodos, CLT art. 134 §1º). Cada período: data de início,
+   * dias de descanso e dias vendidos (abono pecuniário, art. 143).
+   */
+  feriasProgramadas?: PeriodoFerias[]
   clt?: {
     tratamentoHorasExtras: TratamentoHorasExtras
     adicionalHoraExtra: number // 0.5 = 50%
@@ -67,6 +74,13 @@ export interface Colaborador {
   }
 }
 
+/** Um período de férias: início (ISO yyyy-mm-dd), dias de descanso e dias vendidos. */
+export interface PeriodoFerias {
+  inicio: string
+  dias: number
+  diasVendidos: number
+}
+
 /**
  * Valores lançados do holerite de um mês (em horas decimais: 90:20 = 90,333...).
  * null = não lançado: vale a estimativa.
@@ -79,6 +93,16 @@ export interface LancamentoHolerite {
   /** Banco de horas pago a 100% (domingos e feriados). */
   horasBanco100: number | null
 }
+
+/** Valor (R$) que o holerite pagou em cada linha de variável. null = não informado. */
+export interface ValoresPagosHolerite {
+  sobreaviso: number | null
+  bancoNormal: number | null
+  banco100: number | null
+  dsr: number | null
+}
+
+export const PAGO_VAZIO: ValoresPagosHolerite = { sobreaviso: null, bancoNormal: null, banco100: null, dsr: null }
 
 export const LANCAMENTO_VAZIO: LancamentoHolerite = { horasSobreaviso: null, horasBancoNormal: null, horasBanco100: null }
 

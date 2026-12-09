@@ -3,6 +3,9 @@ const num = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 
 export const moeda = (v: number) => brl.format(v)
 export const horas = (v: number) => `${num.format(v)} h`
+/** "2026-07-06" → "06/07". */
+export const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+
 export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 const pct = new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 2 })

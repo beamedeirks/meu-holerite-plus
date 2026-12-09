@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   numeric,
   pgEnum,
@@ -77,6 +78,11 @@ export const horasMensais = pgTable(
     minutosSobreavisoLancados: integer('minutos_sobreaviso_lancados'),
     minutosBancoNormalLancados: integer('minutos_banco_normal_lancados'),
     minutosBanco100Lancados: integer('minutos_banco_100_lancados'),
+    /** Quanto o holerite pagou em cada linha (conferência com o devido). null = não informado. */
+    sobreavisoPagoCentavos: integer('sobreaviso_pago_centavos'),
+    bancoNormalPagoCentavos: integer('banco_normal_pago_centavos'),
+    banco100PagoCentavos: integer('banco_100_pago_centavos'),
+    dsrPagoCentavos: integer('dsr_pago_centavos'),
   },
   (t) => [
     primaryKey({ columns: [t.colaboradorId, t.ano, t.mes] }),
@@ -89,6 +95,34 @@ export const horasMensais = pgTable(
       'lancamentos_validos',
       sql`COALESCE(${t.minutosSobreavisoLancados}, 0) >= 0 AND COALESCE(${t.minutosBancoNormalLancados}, 0) >= 0 AND COALESCE(${t.minutosBanco100Lancados}, 0) >= 0`,
     ),
+    check(
+      'valores_pagos_validos',
+      sql`COALESCE(${t.sobreavisoPagoCentavos}, 0) >= 0 AND COALESCE(${t.bancoNormalPagoCentavos}, 0) >= 0 AND COALESCE(${t.banco100PagoCentavos}, 0) >= 0 AND COALESCE(${t.dsrPagoCentavos}, 0) >= 0`,
+    ),
+  ],
+);
+
+/**
+ * Períodos de férias programados (CLT arts. 134 e 143): início, dias de descanso e dias
+ * vendidos (abono pecuniário). Até 3 por ano; a regra de fracionamento é validada na API.
+ */
+export const feriasPeriodos = pgTable(
+  'ferias_periodos',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    colaboradorId: uuid('colaborador_id')
+      .notNull()
+      .references(() => colaboradores.id, { onDelete: 'cascade' }),
+    inicio: date({ mode: 'string' }).notNull(),
+    dias: smallint().notNull(),
+    diasVendidos: smallint('dias_vendidos').notNull().default(0),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('ferias_periodos_colaborador_inicio_idx').on(t.colaboradorId, t.inicio),
+    check('ferias_dias_validos', sql`${t.dias} BETWEEN 5 AND 30`),
+    check('ferias_vendidos_validos', sql`${t.diasVendidos} BETWEEN 0 AND 10`),
+    check('ferias_total_valido', sql`${t.dias} + ${t.diasVendidos} <= 30`),
   ],
 );
 

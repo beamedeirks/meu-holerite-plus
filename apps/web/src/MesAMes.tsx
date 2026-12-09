@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, NaoAutenticado, type Colaborador, type LancamentoHolerite } from './api'
+import { api, NaoAutenticado, type Colaborador, type LancamentoHolerite, type PeriodoFerias, type SimulacaoCLT, type ValoresPagosHolerite } from './api'
 import { CampoHora } from './CampoHora'
 import { CampoHoras } from './CampoHoras'
 import { CampoMoeda } from './CampoMoeda'
 import { CampoNumero } from './CampoNumero'
+import { ConferenciaHolerite } from './ConferenciaHolerite'
+import { diasDeFeriasPorMes, errosFerias, FeriasDoAno } from './FeriasDoAno'
 import { MESES, moeda } from './formato'
 
 interface Props {
@@ -11,6 +13,8 @@ interface Props {
   aoSalvar: (atualizado: Colaborador) => void
   aoCancelar: () => void
   aoExpirar: () => void
+  /** Abre a Simulação no mês pedido. */
+  aoVerSalario?: (mes: number) => void
 }
 
 const VAZIO: LancamentoHolerite = { horasSobreaviso: null, horasBancoNormal: null, horasBanco100: null }
@@ -19,7 +23,7 @@ const VAZIO: LancamentoHolerite = { horasSobreaviso: null, horasBancoNormal: nul
  * Tudo o que muda de um mês para o outro, numa tabela só: salário (reajustes), horas
  * trabalhadas, escala de sobreaviso e o que veio no holerite (substitui a estimativa).
  */
-export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Props) {
+export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar, aoVerSalario }: Props) {
   const clt = c.regime === 'CLT'
   const banco = clt && c.clt?.tratamentoHorasExtras === 'banco'
   const adicional = Math.round((c.clt?.adicionalHoraExtra ?? 0.5) * 100)
@@ -35,6 +39,14 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
   )
   const [fechamentos, setFechamentos] = useState<Map<number, string>>(new Map())
   const [pagamentos, setPagamentos] = useState<Map<number, { adiantamento: string | null; saldo: string }>>(new Map())
+  const [ferias, setFerias] = useState<PeriodoFerias[]>(() =>
+    (c.feriasProgramadas ?? []).filter((f) => f.inicio.startsWith(`${ano}-`)).map((f) => ({ ...f })),
+  )
+  const [recibos, setRecibos] = useState<Map<string, SimulacaoCLT['feriasProgramadas'][number]>>(new Map())
+  const [pagos, setPagos] = useState<ValoresPagosHolerite[]>(() =>
+    Array.from({ length: 12 }, (_, i) => ({ sobreaviso: null, bancoNormal: null, banco100: null, dsr: null, ...c.valoresPagosPorMes?.[i] })),
+  )
+  const [conferencia, setConferencia] = useState<SimulacaoCLT['conferenciaHolerite'] | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [dicaPos, setDicaPos] = useState<{ top: number; left: number } | null>(null)
@@ -55,6 +67,8 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
     api.simulacaoInicial().then(({ resultado }) => {
       if (resultado.regime !== 'CLT') return
       setPagamentos(new Map(resultado.pagamentosDoAno.map((pg) => [pg.mes, pg])))
+      setRecibos(new Map(resultado.feriasProgramadas.map((x) => [x.inicio, x])))
+      setConferencia(resultado.conferenciaHolerite)
       if (resultado.bancoDeHoras.fechamento)
         setFechamentos(new Map(resultado.bancoDeHoras.fechamento.ciclos.map((ci) => [ci.mesFechamento, ci.fim])))
     }, () => {})
@@ -70,6 +84,10 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
   const salvar = async (e: FormEvent) => {
     e.preventDefault()
     setErro(null)
+    if (clt && errosFerias(ferias, ano).length > 0) {
+      setErro('Confira os períodos de férias antes de salvar.')
+      return
+    }
     setSalvando(true)
     try {
       aoSalvar(
@@ -77,7 +95,7 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
           // Igual ao salário atual = sem histórico (acompanha o salário de "Meus dados").
           salarioPorMes: salarios.map((s) => (s === c.salario ? null : s)),
           horasMediasSemanaisPorMes: horas,
-          ...(clt && { diasSobreavisoPorMes: dias, pprPorMes: ppr, abonoPorMes: abono, lancamentosPorMes: lanc }),
+          ...(clt && { diasSobreavisoPorMes: dias, pprPorMes: ppr, abonoPorMes: abono, lancamentosPorMes: lanc, feriasProgramadas: ferias, valoresPagosPorMes: pagos }),
         }),
       )
     } catch (err) {
@@ -89,6 +107,7 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
   }
 
   const temReajuste = salarios.some((s) => s !== c.salario)
+  const diasFerias = diasDeFeriasPorMes(ferias, ano)
 
   return (
     <form className="secao-pagina" onSubmit={salvar}>
@@ -147,6 +166,7 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
                     >
                       <span className="mes-nome texto-dica">{nome}</span>
                       {fecha && <span className="etiqueta">fecha banco {ddmm(fecha)}</span>}
+                      {diasFerias[i] > 0 && <span className="etiqueta origem-ferias">férias {diasFerias[i]} d</span>}
                       {lancado && <span className="etiqueta holerite">holerite</span>}
                       {pg && (
                         <span className="pago-em">
@@ -245,6 +265,20 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
           )}
         </div>
       </section>
+
+      {clt && (
+        <ConferenciaHolerite
+          lancamentos={lanc}
+          pagos={pagos}
+          aoMudar={(i, campo, v) => setPagos((atual) => atual.map((x, k) => (k === i ? { ...x, [campo]: v } : x)))}
+          conferencia={conferencia}
+          banco={banco}
+          adicional={adicional}
+        />
+      )}
+      {clt && (
+        <FeriasDoAno ano={ano} periodos={ferias} aoMudar={setFerias} recibos={recibos} aoVerSalario={(m) => aoVerSalario?.(m)} />
+      )}
 
       {erro && <p className="erro" role="alert">{erro}</p>}
       <div className="acoes">

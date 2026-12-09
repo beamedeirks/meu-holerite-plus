@@ -31,6 +31,19 @@ export const atualizacaoPerfilSchema = z
     /** Abono indenizatório pago em cada mês de referência (0 = sem abono). */
     abonoPorMes: z.array(dinheiro).length(12),
     /** Lançado do holerite em cada mês, em horas decimais (null = não lançado). */
+    /** Valor pago no holerite em cada linha, por mês (null = não informado). */
+    valoresPagosPorMes: z
+      .array(
+        z
+          .object({
+            sobreaviso: dinheiro.nullable(),
+            bancoNormal: dinheiro.nullable(),
+            banco100: dinheiro.nullable(),
+            dsr: dinheiro.nullable(),
+          })
+          .strict(),
+      )
+      .length(12),
     lancamentosPorMes: z
       .array(
         z
@@ -42,6 +55,36 @@ export const atualizacaoPerfilSchema = z
           .strict(),
       )
       .length(12),
+    /**
+     * Férias programadas no ano corrente (CLT art. 134 §1º: até 3 períodos, um com pelo menos
+     * 14 dias e os demais com pelo menos 5; art. 143: até 10 dias vendidos). Substitui as do ano.
+     */
+    feriasProgramadas: z
+      .array(
+        z
+          .object({
+            inicio: z.iso.date(),
+            dias: z.number().int().min(5).max(30),
+            diasVendidos: z.number().int().min(0).max(10),
+          })
+          .strict()
+          .refine((f) => f.dias + f.diasVendidos <= 30, 'Dias de descanso + vendidos passam de 30')
+          .refine((f) => Number(f.inicio.slice(0, 4)) === new Date().getFullYear(), 'As férias precisam começar no ano atual'),
+      )
+      .max(3, 'No máximo 3 períodos de férias por ano')
+      .superRefine((lista, ctx) => {
+        if (lista.length > 1 && !lista.some((f) => f.dias >= 14))
+          ctx.addIssue({ code: 'custom', message: 'Ao dividir as férias, um dos períodos precisa ter pelo menos 14 dias' });
+        const fim = (f: { inicio: string; dias: number }) => {
+          const d = new Date(`${f.inicio}T00:00:00Z`);
+          d.setUTCDate(d.getUTCDate() + f.dias - 1);
+          return d.toISOString().slice(0, 10);
+        };
+        const ordenadas = [...lista].sort((a, b) => a.inicio.localeCompare(b.inicio));
+        for (let i = 1; i < ordenadas.length; i++)
+          if (ordenadas[i].inicio <= fim(ordenadas[i - 1]))
+            ctx.addIssue({ code: 'custom', message: 'Os períodos de férias não podem se sobrepor' });
+      }),
     clt: z
       .object({
         tratamentoHorasExtras: z.enum(['banco', 'pago']),

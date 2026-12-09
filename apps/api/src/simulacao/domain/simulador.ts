@@ -1,6 +1,14 @@
 import { arredondar, calcularINSS, calcularIRPLR, calcularIRRF, type ResultadoIRRF } from './impostos.js'
 import { calcularBancoDeHoras, valorBancoLancado, type BancoLancado, type ResumoBanco } from './bancoDeHoras.js'
-import { dataAdiantamento, fatorDSR, quintoDiaUtilAposCompetencia } from './calendario.js'
+import {
+  dataAdiantamento,
+  dataPagamentoFerias,
+  diasDeFeriasPorMes,
+  diasUteisEDescanso,
+  fatorDSR,
+  fimDasFerias,
+  quintoDiaUtilAposCompetencia,
+} from './calendario.js'
 import { ALIQUOTA_FGTS, SEMANAS_POR_MES } from './tabelas.js'
 import type { Colaborador, DsrSobreVariaveis, LancamentoHolerite, ParametrosSimulacao } from './tipos.js'
 
@@ -107,6 +115,37 @@ export interface SimulacaoCLT {
     liquido: number
   }
   ferias: CalculoFerias & { semVender: CalculoFerias; ganhoAoVender: number; media: MediaVariaveis }
+  /** Recibos das férias programadas no ano, em ordem de início. */
+  feriasProgramadas: ReciboFerias[]
+  /** Pago no holerite × devido pela lei, nos meses em que o colaborador informou o valor pago. */
+  conferenciaHolerite: ConferenciaHolerite
+}
+
+/** Uma linha do holerite conferida: o que a lei manda pagar × o que foi pago. */
+export interface LinhaConferencia {
+  linha: 'sobreaviso' | 'bancoNormal' | 'banco100' | 'dsr'
+  descricao: string
+  /** Horas da linha (null no DSR, que é sobre valores). */
+  horas: number | null
+  devido: number
+  pago: number
+  /** devido − pago: positivo = deixou de pagar; negativo = pagou a mais. */
+  diferenca: number
+}
+
+export interface ConferenciaMes {
+  mes: number
+  linhas: LinhaConferencia[]
+  diferenca: number
+  /** FGTS que deixou de ser depositado sobre a diferença (8%). */
+  fgts: number
+}
+
+export interface ConferenciaHolerite {
+  meses: ConferenciaMes[]
+  /** Soma das diferenças do ano (positivo = a receber). */
+  total: number
+  fgts: number
 }
 
 /**
@@ -240,6 +279,50 @@ export interface Pagamento {
   valor: number
 }
 
+/**
+ * Recibo de um período de férias programado (CLT arts. 142 a 145): pago até 2 dias antes do
+ * início, separado da folha. Base = salário do mês de início + média das variáveis dos meses
+ * anteriores do ano. Férias + 1/3 têm INSS e IR (calculados no recibo, IR em separado do
+ * salário); abono pecuniário + 1/3 é indenizatório (sem INSS, sem IR, sem FGTS).
+ */
+export interface ReciboFerias {
+  inicio: string
+  fim: string
+  /** Mês de referência em que o período começa (é nele que o recibo aparece). */
+  mes: number
+  dataPagamento: string
+  diasGozados: number
+  diasVendidos: number
+  salario: number
+  media: MediaVariaveis
+  remuneracaoBase: number
+  valorFerias: number
+  tercoFerias: number
+  abono: number
+  tercoAbono: number
+  bruto: number
+  inss: number
+  irrf: ResultadoIRRF
+  liquido: number
+  /** Dias de descanso em cada mês do ano (jan..dez). */
+  diasPorMes: number[]
+}
+
+/** Como as férias mexem num mês de competência. */
+export interface FeriasDoMes {
+  /** Dias de férias gozados neste mês (todos os períodos). */
+  diasNoMes: number
+  /** Mês comercial de 30 dias menos as férias: base do salário proporcional. */
+  diasTrabalhados: number
+  /** Férias + 1/3 dos dias gozados neste mês: entram na base do INSS e do FGTS da competência. */
+  valorNoMes: number
+  /** INSS que o recibo já reteve sobre esses dias (descontado do INSS do mês). */
+  inssDoRecibo: number
+  periodos: { inicio: string; fim: string; diasNoMes: number; dataPagamento: string }[]
+  /** Recibos dos períodos que começam neste mês. */
+  recibos: ReciboFerias[]
+}
+
 export interface SalarioMensal {
   mesReferencia: number
   /** Salário-base é de um reajuste/histórico diferente do salário atual. */
@@ -258,6 +341,8 @@ export interface SalarioMensal {
     sobreaviso: number
     acionamentoSobreaviso: number
     bancoDeHoras: number
+    /** DSR sobre as variáveis pagas no mês (Súmula 172 do TST, Lei 605/49 art. 7º). */
+    dsr: number
     /** Sem INSS e sem FGTS; tributável no IR do mês. */
     abonoIndenizatorio: number
     /** PLR/PPR do mês de referência: IR exclusivo (`irPpr`), sem INSS e sem FGTS. */
@@ -268,6 +353,8 @@ export interface SalarioMensal {
   baseInss: number
   /** IR exclusivo sobre o PPR do mês (tabela de PLR, acumulado no ano). */
   irPpr: number
+  /** Como o DSR do mês foi calculado: base (variáveis) ÷ dias úteis × domingos e feriados. */
+  dsr: { sobre: ParametrosSimulacao['dsrSobreVariaveis']; base: number; diasUteis: number; diasDescanso: number }
   inss: number
   irrf: ResultadoIRRF
   descontoValeAlimentacao: number
@@ -284,6 +371,8 @@ export interface SalarioMensal {
   fgts: number
   /** INSS + IRRF do mês (+ IR exclusivo do PPR, quando houver). */
   cargaTributaria: number
+  /** Férias no mês: salário proporcional, recibo e quanto viria sem férias. */
+  ferias: (FeriasDoMes & { liquidoSemFerias: number }) | null
 }
 
 /** Mês com extras × mês só com o salário-base (sem HE, banco, sobreaviso e acionamentos). */
@@ -469,6 +558,7 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
     horasSobreaviso: horasSobreavisoDoMes(p.mesReferencia),
     sobreavisoLancado: lancMes?.horasSobreaviso != null,
     banco,
+    ferias: null,
   }
 
   // Variáveis habituais de cada mês, para as médias do 13º e das férias.
@@ -523,6 +613,10 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
   const inicio = primeiroMesNoAno(c.dataAdmissao, p.ano)
   const media = (ate: number, salario: number) =>
     calcularMedia(variaveisAno, { inicio, ate }, salario / divisor, p.adicionalHoraExtra, dsr)
+
+  // Férias programadas: um recibo por período; o mês simulado sabe quantos dias tem de férias.
+  const feriasProgramadas = calcularRecibosFerias(c, p.ano, media)
+  variaveis.ferias = feriasDoMes(feriasProgramadas, p.mesReferencia)
 
   // 13º (Lei 4.090/62 e 4.749/65; Decreto 57.155/65): 1ª parcela = metade do salário de
   // outubro + média até outubro; o 13º final usa o salário de dezembro + média até novembro.
@@ -604,6 +698,108 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
       liquido: r(primeira + segunda),
     },
     ferias: { ...ferias, semVender, ganhoAoVender: r(ferias.liquido - semVender.liquido), media: mediaFerias },
+    feriasProgramadas,
+    conferenciaHolerite: conferirHolerite(c, p.adicionalHoraExtra, variaveisPorMes, dsrPorMes),
+  }
+}
+
+/**
+ * Conferência do holerite: para cada linha cujo valor pago foi informado, recalcula o devido
+ * pelas horas reais (hh:mm convertido em horas decimais: minutos ÷ 60, Súmula 366 do TST) e
+ * pelo valor-hora do mês, e compara. O DSR devido é sobre as variáveis devidas, então inclui o
+ * reflexo das horas pagas a menos. Todas as linhas são salariais: a diferença também tem FGTS.
+ */
+function conferirHolerite(
+  c: Colaborador,
+  adicional: number,
+  variaveisPorMes: VariaveisDoMes[],
+  dsrPorMes: number[],
+): ConferenciaHolerite {
+  const meses: ConferenciaMes[] = []
+  for (const v of variaveisPorMes) {
+    const pago = c.valoresPagosPorMes?.[v.mes - 1]
+    if (!pago) continue
+    const vh = salarioDoMes(c, v.mes) / (c.horasSemanaisContrato * 5) // divisor 220 (44h) / 200 (40h)
+    const candidatas: [LinhaConferencia['linha'], string, number | null, number, number | null][] = [
+      ['sobreaviso', 'Sobreaviso', v.horasSobreaviso, v.valorSobreaviso, pago.sobreaviso],
+      ['bancoNormal', `Banco de horas ${Math.round(adicional * 100)}%`, v.horasExtras, v.horasExtras * vh * (1 + adicional), pago.bancoNormal],
+      ['banco100', 'Banco de horas 100%', v.horasExtras100, v.horasExtras100 * vh * 2, pago.banco100],
+      ['dsr', 'DSR', null, dsrPorMes[v.mes - 1], pago.dsr],
+    ]
+    const linhas = candidatas
+      .filter(([, , , , valorPago]) => valorPago !== null)
+      .map(([linha, descricao, horas, devido, valorPago]) => ({
+        linha,
+        descricao,
+        horas,
+        devido: r(devido),
+        pago: valorPago!,
+        diferenca: r(r(devido) - valorPago!),
+      }))
+    if (linhas.length === 0) continue
+    const diferenca = r(linhas.reduce((s, l) => s + l.diferenca, 0))
+    meses.push({ mes: v.mes, linhas, diferenca, fgts: r(diferenca * ALIQUOTA_FGTS) })
+  }
+  const total = r(meses.reduce((s, m) => s + m.diferenca, 0))
+  return { meses, total, fgts: r(total * ALIQUOTA_FGTS) }
+}
+
+/** Recibo de cada período de férias com dias no ano (ou que começa nele). */
+function calcularRecibosFerias(
+  c: Colaborador,
+  ano: number,
+  media: (ate: number, salario: number) => MediaVariaveis,
+): ReciboFerias[] {
+  return (c.feriasProgramadas ?? [])
+    .map((f) => ({ f, diasPorMes: diasDeFeriasPorMes(f.inicio, f.dias, ano) }))
+    .filter(({ f, diasPorMes }) => f.inicio.startsWith(`${ano}-`) || diasPorMes.some((d) => d > 0))
+    .sort((a, b) => a.f.inicio.localeCompare(b.f.inicio))
+    .map(({ f, diasPorMes }) => {
+      const noAno = f.inicio.startsWith(`${ano}-`)
+      const mes = noAno ? Number(f.inicio.slice(5, 7)) : 1
+      const salario = salarioDoMes(c, mes)
+      // Média dos meses do ano antes do início (no 1º mês do ano, ainda não há média).
+      const m = media(noAno ? mes - 1 : 0, salario)
+      const base = salario + m.valor
+      const calc = calcularFerias(base, f.dias + f.diasVendidos, f.diasVendidos, c.dependentes)
+      return {
+        inicio: f.inicio,
+        fim: fimDasFerias(f.inicio, f.dias),
+        mes,
+        dataPagamento: dataPagamentoFerias(f.inicio),
+        diasGozados: calc.diasGozados,
+        diasVendidos: calc.diasVendidos,
+        salario: r(salario),
+        media: m,
+        remuneracaoBase: r(base),
+        valorFerias: calc.valorFerias,
+        tercoFerias: calc.tercoFerias,
+        abono: calc.abono,
+        tercoAbono: calc.tercoAbono,
+        bruto: r(calc.valorFerias + calc.tercoFerias + calc.abono + calc.tercoAbono),
+        inss: calc.inss,
+        irrf: calc.irrf,
+        liquido: calc.liquido,
+        diasPorMes,
+      }
+    })
+}
+
+/** Férias que caem no mês (e recibos que começam nele). null = mês sem férias. */
+export function feriasDoMes(recibos: ReciboFerias[], mes: number): FeriasDoMes | null {
+  const noMes = recibos.filter((x) => x.diasPorMes[mes - 1] > 0)
+  const recibosDoMes = recibos.filter((x) => x.mes === mes && x.diasPorMes.some((d) => d > 0))
+  if (noMes.length === 0 && recibosDoMes.length === 0) return null
+  const diasNoMes = Math.min(30, noMes.reduce((s, x) => s + x.diasPorMes[mes - 1], 0))
+  // Parte do recibo que pertence a este mês, pelos dias de descanso nele.
+  const parte = (x: ReciboFerias) => (x.diasGozados > 0 ? x.diasPorMes[mes - 1] / x.diasGozados : 0)
+  return {
+    diasNoMes,
+    diasTrabalhados: 30 - diasNoMes,
+    valorNoMes: r(noMes.reduce((s, x) => s + (x.valorFerias + x.tercoFerias) * parte(x), 0)),
+    inssDoRecibo: r(noMes.reduce((s, x) => s + x.inss * parte(x), 0)),
+    periodos: noMes.map((x) => ({ inicio: x.inicio, fim: x.fim, diasNoMes: x.diasPorMes[mes - 1], dataPagamento: x.dataPagamento })),
+    recibos: recibosDoMes,
   }
 }
 
@@ -630,17 +826,34 @@ export interface VariaveisMes {
   banco: { valor: number; lancado: BancoLancado | null }
   ppr: PagamentoPPR | null
   abonoIndenizatorio: number
+  ferias: FeriasDoMes | null
 }
 
 export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v: VariaveisMes): SalarioMensal {
   const diasSobreaviso = p.diasSobreavisoPorMes[p.mesReferencia - 1] ?? 0
   const horasSobreaviso = v.horasSobreaviso
-  const proventos = {
-    salario: v.salarioBase,
+  const f = v.ferias
+  // Mês com férias: salário só dos dias trabalhados (mês comercial de 30 dias); as férias
+  // vieram antes, no recibo.
+  const salario = f ? (v.salarioBase * f.diasTrabalhados) / 30 : v.salarioBase
+  const variaveis = {
     horasExtrasMedias: v.mediaVariaveis,
     sobreaviso: (horasSobreaviso * v.valorHora) / 3,
     acionamentoSobreaviso: p.horasAcionamentoMes * v.valorHoraExtra,
     bancoDeHoras: v.banco.valor,
+  }
+  // DSR sobre as variáveis do mês (Súmula 172): HE pagas (em folha, acionamentos e banco no
+  // fechamento) ÷ dias úteis × domingos e feriados; com 'todas', o sobreaviso também entra.
+  const { uteis: diasUteis, descanso: diasDescanso } = diasUteisEDescanso(p.ano, p.mesReferencia)
+  const baseDsr =
+    p.dsrSobreVariaveis === 'nenhum'
+      ? 0
+      : variaveis.horasExtrasMedias + variaveis.acionamentoSobreaviso + variaveis.bancoDeHoras +
+        (p.dsrSobreVariaveis === 'todas' ? variaveis.sobreaviso : 0)
+  const proventos = {
+    salario,
+    ...variaveis,
+    dsr: r((r(baseDsr) / diasUteis) * diasDescanso),
     abonoIndenizatorio: v.abonoIndenizatorio,
     ppr: v.ppr?.bruto ?? 0,
   }
@@ -649,7 +862,9 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
   // PPR: fora do INSS, do FGTS e do IRRF mensal (Lei 10.101/2000): tem IR exclusivo próprio.
   const baseInss = bruto - v.abonoIndenizatorio - proventos.ppr
   const irPpr = v.ppr?.ir ?? 0
-  const inss = calcularINSS(baseInss)
+  // Com férias, o INSS é da competência inteira (salário + férias gozadas no mês, até o teto),
+  // menos o que o recibo de férias já reteve sobre esses dias. O IR das férias fica no recibo.
+  const inss = f ? r(Math.max(0, calcularINSS(baseInss + f.valorNoMes) - f.inssDoRecibo)) : calcularINSS(baseInss)
   const irrf = calcularIRRF(bruto - proventos.ppr, { inss, dependentes: c.dependentes, permitirSimplificado: true })
   const descontoVA = Math.min(p.descontoValeAlimentacao, p.valeAlimentacao)
   const outrosDescontos = p.descontoConvenioMedico + p.descontoConvenioOdontologico + p.contribuicaoSindical
@@ -659,7 +874,7 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
   const pagamentos: Pagamento[] =
     p.formaPagamento === 'adiantamento'
       ? (() => {
-          const adiantamento = v.salarioBase * PERCENTUAL_ADIANTAMENTO
+          const adiantamento = salario * PERCENTUAL_ADIANTAMENTO
           return [
             { descricao: `Adiantamento (${Math.round(PERCENTUAL_ADIANTAMENTO * 100)}%)`, data: dataAdiantamento(p.ano, p.mesReferencia), valor: r(adiantamento) },
             { descricao: 'Saldo do salário', data: quintoDiaUtil, valor: r(liquido - adiantamento) },
@@ -681,12 +896,14 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
       sobreaviso: r(proventos.sobreaviso),
       acionamentoSobreaviso: r(proventos.acionamentoSobreaviso),
       bancoDeHoras: r(proventos.bancoDeHoras),
+      dsr: proventos.dsr,
       abonoIndenizatorio: r(proventos.abonoIndenizatorio),
       ppr: r(proventos.ppr),
     },
     bruto: r(bruto),
     baseInss: r(baseInss),
     irPpr,
+    dsr: { sobre: p.dsrSobreVariaveis, base: r(baseDsr), diasUteis, diasDescanso },
     inss,
     irrf,
     descontoValeAlimentacao: r(descontoVA),
@@ -698,8 +915,9 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
     pagamentos,
     valeAlimentacao: r(p.valeAlimentacao),
     totalComBeneficios: r(liquido + p.valeAlimentacao),
-    fgts: r(baseInss * ALIQUOTA_FGTS),
+    fgts: r((baseInss + (f?.valorNoMes ?? 0)) * ALIQUOTA_FGTS),
     cargaTributaria: r(inss + irrf.imposto + irPpr),
+    ferias: f ? { ...f, liquidoSemFerias: calcularSalarioMensal(c, p, { ...v, ferias: null }).liquido } : null,
   }
 }
 

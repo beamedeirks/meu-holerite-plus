@@ -1,0 +1,181 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "efdaa9e1-cdae-45f8-a07a-2f4266158428",
+  "prevIds": [
+    "83f66216-c915-48c8-81d3-084e63734df8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "sobreaviso_pago_centavos"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.sobreaviso_pago_centavos",
+        "n|col|public.horas_mensais.sobreaviso_pago_centavos",
+        "e|col|public.horas_mensais.sobreaviso_pago_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "banco_normal_pago_centavos"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.banco_normal_pago_centavos",
+        "n|col|public.horas_mensais.banco_normal_pago_centavos",
+        "e|col|public.horas_mensais.banco_normal_pago_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "banco_100_pago_centavos"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.banco_100_pago_centavos",
+        "n|col|public.horas_mensais.banco_100_pago_centavos",
+        "e|col|public.horas_mensais.banco_100_pago_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "dsr_pago_centavos"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.dsr_pago_centavos",
+        "n|col|public.horas_mensais.dsr_pago_centavos",
+        "e|col|public.horas_mensais.dsr_pago_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|ck|public.horas_mensais.valores_pagos_validos",
+        "n|ck|public.horas_mensais.valores_pagos_validos",
+        "e|ck|public.horas_mensais.valores_pagos_validos",
+        "n|con|public.horas_mensais.valores_pagos_validos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public",
+        "n|col|public.horas_mensais.sobreaviso_pago_centavos",
+        "n|col|public.horas_mensais.banco_normal_pago_centavos",
+        "n|col|public.horas_mensais.banco_100_pago_centavos",
+        "n|col|public.horas_mensais.dsr_pago_centavos"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "sobreaviso_pago_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "banco_normal_pago_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "banco_100_pago_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "dsr_pago_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "valores_pagos_validos",
+        "value": "COALESCE(\"sobreaviso_pago_centavos\", 0) >= 0 AND COALESCE(\"banco_normal_pago_centavos\", 0) >= 0 AND COALESCE(\"banco_100_pago_centavos\", 0) >= 0 AND COALESCE(\"dsr_pago_centavos\", 0) >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

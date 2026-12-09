@@ -8,7 +8,7 @@ import {
   type SimulacaoCLT,
   type SimulacaoPJ,
 } from './api'
-import { hhmm, horas, horasMinutos, MESES, moeda, percentual } from './formato'
+import { hhmm, horas, horasMinutos, MESES, moeda, percentual, ddmm } from './formato'
 import { GraficoHoras } from './GraficoHoras'
 import { GraficoVariaveis } from './GraficoVariaveis'
 import { CampoHora } from './CampoHora'
@@ -25,9 +25,11 @@ interface Props {
   aoPerfilSalvo: (atualizado: Colaborador) => void
   /** Conta recém-criada: mostra o próximo passo. */
   boasVindas?: boolean
+  /** Mês de competência que abre selecionado (padrão: o mês atual). */
+  mesInicial?: number
 }
 
-export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPerfilSalvo, boasVindas }: Props) {
+export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPerfilSalvo, boasVindas, mesInicial }: Props) {
   const [params, setParams] = useState<ParametrosSimulacao | null>(null)
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -36,7 +38,10 @@ export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPe
 
   useEffect(() => {
     api.simulacaoInicial().then(({ parametros, resultado }) => {
-      setParams(parametros)
+      if (mesInicial && mesInicial !== parametros.mesReferencia) {
+        primeira.current = false // recalcula já no mês pedido
+        setParams({ ...parametros, mesReferencia: mesInicial })
+      } else setParams(parametros)
       setResultado(resultado)
     }, tratarErro)
   }, [])
@@ -207,6 +212,28 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
       </Cartao>
 
       <Cartao titulo="Férias" destaque={moeda(r.ferias.liquido)} legenda={`líquido · ${r.ferias.diasGozados} dias de descanso`}>
+        {r.feriasProgramadas.length > 0 ? (
+          <ul className="ferias-programadas">
+            {r.feriasProgramadas.map((x) => (
+              <li key={x.inicio}>
+                <button type="button" className="link" onClick={() => mudar('mesReferencia', x.mes)}
+                  aria-current={p.mesReferencia === x.mes ? 'true' : undefined}>
+                  {ddmm(x.inicio)} a {ddmm(x.fim)}
+                </button>
+                <span className="secundario">
+                  {x.diasGozados} dias{x.diasVendidos > 0 ? ` + ${x.diasVendidos} vendidos` : ''} · recibo em {ddmm(x.dataPagamento)}
+                </span>
+                <strong>{moeda(x.liquido)}</strong>
+              </li>
+            ))}
+            <li className="nota">Clique no período para ver o salário do mês no card acima. A simulação abaixo é livre.</li>
+          </ul>
+        ) : (
+          <p className="nota">
+            Nenhuma férias cadastrada.{' '}
+            <button type="button" className="link" onClick={aoAbrirMeses}>Cadastrar no Mês a mês →</button>
+          </p>
+        )}
         <div className="controles">
           <label>
             Dias vendidos (abono pecuniário): <strong>{p.diasVendidos}</strong>

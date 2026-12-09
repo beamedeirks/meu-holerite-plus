@@ -1,10 +1,13 @@
 import type { ParametrosSimulacao, SimulacaoCLT } from '../api'
 import { CampoMoeda } from '../CampoMoeda'
-import { hhmm, horas, MESES, moeda, percentual } from '../formato'
+import { ddmm, hhmm, horas, MESES, moeda, percentual } from '../formato'
+import { AvisoFerias } from './AvisoFerias'
+import { ConferenciaMes } from './ConferenciaMes'
 import { BarraComposicao } from './BarraComposicao'
 import { Holerite, type LinhaHolerite } from './Holerite'
-import { LinhaPagamentos } from './LinhaPagamentos'
+import { LinhaPagamentos, type PagamentoExtra } from './LinhaPagamentos'
 import { NavegadorMes } from './NavegadorMes'
+import { ReciboFerias } from './ReciboFerias'
 import './salario.css'
 
 type Mudar = <K extends keyof ParametrosSimulacao>(k: K, v: ParametrosSimulacao[K]) => void
@@ -17,7 +20,6 @@ interface Props {
   aoAbrirMeses: () => void
 }
 
-const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /**
  * Nova visão do "Salário do mês": o líquido em destaque, para onde vai o bruto (barra),
@@ -28,11 +30,24 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
   const mes = MESES[p.mesReferencia - 1]
   const adicional = Math.round(p.adicionalHoraExtra * 100)
   const ciclo = r.bancoDeHoras.fechamento?.ciclos.find((c) => c.mesFechamento === p.mesReferencia)
+  const fe = m.ferias
+  const conferencia = r.conferenciaHolerite.meses.find((x) => x.mes === p.mesReferencia)
+  const comFerias = new Set(
+    r.feriasProgramadas.flatMap((x) => x.diasPorMes.flatMap((d, i) => (d > 0 ? [i + 1] : []))),
+  )
+  const extras: PagamentoExtra[] = (fe?.recibos ?? []).map((x) => ({
+    data: x.dataPagamento,
+    descricao: 'Recibo de férias',
+    valor: x.liquido,
+    classe: 'lp-ferias',
+  }))
 
   // ---- proventos
   const proventos: LinhaHolerite[] = [{
-    descricao: 'Salário-base',
-    detalhe: m.salarioDoHistorico ? `salário de ${mes}` : undefined,
+    descricao: fe ? 'Salário (dias trabalhados)' : 'Salário-base',
+    detalhe: fe
+      ? `${fe.diasTrabalhados} de 30 dias · ${fe.diasNoMes} de férias`
+      : m.salarioDoHistorico ? `salário de ${mes}` : undefined,
     valor: m.proventos.salario,
     origem: m.salarioDoHistorico ? 'reajuste' : undefined,
   }]
@@ -57,6 +72,19 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
   } else if (m.proventos.bancoDeHoras > 0 && ciclo) {
     proventos.push({ descricao: 'Banco de horas', detalhe: `fechamento ${ddmm(ciclo.fim)} · ${horas(ciclo.saldoFinal)}`, valor: m.proventos.bancoDeHoras, origem: 'estimado' })
   }
+  if (m.proventos.dsr > 0) {
+    // Calculado sobre as variáveis do mês: só é "do holerite" se toda a base veio do holerite.
+    const baseDoHolerite =
+      m.proventos.horasExtrasMedias === 0 && m.proventos.acionamentoSobreaviso === 0 &&
+      (m.proventos.bancoDeHoras === 0 || m.bancoLancado !== null) &&
+      (m.dsr.sobre !== 'todas' || m.proventos.sobreaviso === 0 || m.sobreavisoLancado)
+    proventos.push({
+      descricao: m.dsr.sobre === 'todas' ? 'DSR sobre variáveis' : 'DSR sobre horas extras',
+      detalhe: `${moeda(m.dsr.base)} ÷ ${m.dsr.diasUteis} dias úteis × ${m.dsr.diasDescanso} domingos e feriados`,
+      valor: m.proventos.dsr,
+      origem: baseDoHolerite ? undefined : 'estimado',
+    })
+  }
   if (m.proventos.ppr > 0)
     proventos.push({ descricao: 'PPR / PLR', detalhe: 'sem INSS e FGTS', valor: m.proventos.ppr, origem: 'mesames' })
   if (m.proventos.abonoIndenizatorio > 0)
@@ -64,7 +92,14 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
 
   // ---- descontos
   const descontos: LinhaHolerite[] = [
-    { descricao: 'INSS', detalhe: `sobre ${moeda(m.baseInss)}`, valor: m.inss },
+    {
+      descricao: 'INSS',
+      detalhe: fe
+        ? `competência com férias, menos ${moeda(fe.inssDoRecibo)} já descontados no recibo`
+        : `sobre ${moeda(m.baseInss)}`,
+      valor: m.inss,
+      seZero: fe && fe.inssDoRecibo > 0 ? 'no recibo' : undefined,
+    },
     {
       descricao: 'IRRF',
       detalhe: m.irrf.usouSimplificado
@@ -103,8 +138,17 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
             Competência {mes}/{p.ano}
             {pg && ` · cai na conta ${pg.adiantamento ? `em ${ddmm(pg.adiantamento)} e ${ddmm(pg.saldo)}` : `em ${ddmm(pg.saldo)}`}`}
           </p>
+          {fe && fe.periodos.length > 0 && (
+            <p className="sm-ferias-periodo">
+              {fe.periodos.map((x) => (
+                <span key={x.inicio} className="etiqueta origem-ferias">
+                  férias {ddmm(x.inicio)} a {ddmm(x.fim)}
+                </span>
+              ))}
+            </p>
+          )}
         </div>
-        <NavegadorMes mes={p.mesReferencia} ano={p.ano} aoMudar={(v) => mudar('mesReferencia', v)} />
+        <NavegadorMes mes={p.mesReferencia} ano={p.ano} aoMudar={(v) => mudar('mesReferencia', v)} comFerias={comFerias} />
       </header>
 
       <div className="sm-resumo">
@@ -120,19 +164,28 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
           <div><dt>Descontos</dt><dd>− {moeda(totalDescontos)}</dd></div>
           <div><dt>Carga tributária</dt><dd>{percentual(carga)}</dd></div>
           <div><dt>FGTS (empresa)</dt><dd>{moeda(m.fgts)}</dd></div>
+          {fe?.recibos.map((x) => (
+            <div key={x.inicio} className="kpi-ferias"><dt>Recibo de férias</dt><dd>{moeda(x.liquido)}</dd></div>
+          ))}
         </dl>
       </div>
 
+      {fe && <AvisoFerias m={m} mes={mes} />}
+
       <div className="sm-bloco">
         <h3>Para onde vai o bruto</h3>
-        <BarraComposicao
-          total={m.bruto}
-          partes={[
-            { nome: 'Líquido', valor: m.liquido, classe: 'parte-liquido' },
-            { nome: `Impostos (INSS + IR${m.irPpr > 0 ? ' + IR PPR' : ''})`, valor: m.cargaTributaria, classe: 'parte-impostos' },
-            { nome: 'Outros descontos', valor: outros, classe: 'parte-outros' },
-          ]}
-        />
+        {m.bruto > 0 ? (
+          <BarraComposicao
+            total={m.bruto}
+            partes={[
+              { nome: 'Líquido', valor: Math.max(0, m.liquido), classe: 'parte-liquido' },
+              { nome: `Impostos (INSS + IR${m.irPpr > 0 ? ' + IR PPR' : ''})`, valor: m.cargaTributaria, classe: 'parte-impostos' },
+              { nome: 'Outros descontos', valor: outros, classe: 'parte-outros' },
+            ]}
+          />
+        ) : (
+          <p className="nota">Mês inteiro de férias: não há salário nesta competência, tudo veio no recibo de férias.</p>
+        )}
       </div>
 
       <div className="sm-corpo">
@@ -149,12 +202,14 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
           {banco && !ciclo && !m.bancoLancado && (
             <p className="nota">O banco de horas não fecha em {mes}: nada dele entra neste holerite.</p>
           )}
+          {conferencia && <ConferenciaMes c={conferencia} nomeMes={mes} aoAbrirMeses={aoAbrirMeses} />}
+          {fe?.recibos.map((x) => <ReciboFerias key={x.inicio} r={x} />)}
         </div>
 
         <aside className="sm-lateral">
           <div className="sm-bloco">
             <h3>Quando cai na conta</h3>
-            <LinhaPagamentos m={m} />
+            <LinhaPagamentos m={m} extras={extras} />
             <label className="sm-forma">
               Forma de recebimento
               <select value={p.formaPagamento} onChange={(e) => mudar('formaPagamento', e.target.value as ParametrosSimulacao['formaPagamento'])}>

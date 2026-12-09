@@ -1,8 +1,8 @@
 // Tipos compartilhados com a API (import só de tipos: nada da API vai para o bundle).
 import type { SimulacaoCLT, SimulacaoPJ } from '../../api/src/simulacao/domain/simulador'
-import type { Colaborador, LancamentoHolerite, ParametrosSimulacao } from '../../api/src/simulacao/domain/tipos'
+import type { Colaborador, LancamentoHolerite, ParametrosSimulacao, PeriodoFerias, ValoresPagosHolerite } from '../../api/src/simulacao/domain/tipos'
 
-export type { Colaborador, LancamentoHolerite, ParametrosSimulacao, SimulacaoCLT, SimulacaoPJ }
+export type { Colaborador, LancamentoHolerite, ParametrosSimulacao, PeriodoFerias, SimulacaoCLT, SimulacaoPJ, ValoresPagosHolerite }
 export type Resultado = SimulacaoCLT | SimulacaoPJ
 export interface RespostaSimulacao {
   parametros: ParametrosSimulacao
@@ -11,7 +11,7 @@ export interface RespostaSimulacao {
 
 /** O que o colaborador pode alterar no perfil (espelha `atualizacaoPerfilSchema` da API). */
 export type AtualizacaoPerfil = Partial<
-  Pick<Colaborador, 'nome' | 'cargo' | 'regime' | 'salario' | 'horasSemanaisContrato' | 'dependentes' | 'dataAdmissao' | 'horasMediasSemanaisPorMes' | 'diasSobreavisoPorMes' | 'salarioPorMes' | 'pprPorMes' | 'abonoPorMes' | 'lancamentosPorMes'>
+  Pick<Colaborador, 'nome' | 'cargo' | 'regime' | 'salario' | 'horasSemanaisContrato' | 'dependentes' | 'dataAdmissao' | 'horasMediasSemanaisPorMes' | 'diasSobreavisoPorMes' | 'salarioPorMes' | 'pprPorMes' | 'abonoPorMes' | 'lancamentosPorMes' | 'feriasProgramadas' | 'valoresPagosPorMes'>
 > & {
   clt?: Partial<NonNullable<Colaborador['clt']>>
   pj?: Partial<NonNullable<Colaborador['pj']>>
