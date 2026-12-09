@@ -1,0 +1,2 @@
+ALTER TABLE "horas_mensais" ADD COLUMN "abono_centavos" integer;--> statement-breakpoint
+ALTER TABLE "horas_mensais" ADD CONSTRAINT "abono_positivo" CHECK ("abono_centavos" IS NULL OR "abono_centavos" >= 0);

@@ -14,7 +14,7 @@ docker-compose.yml   PostgreSQL 18 de desenvolvimento.
 .claude/skills/      Skills do projeto (ver "Skills" abaixo).
 ```
 
-- **Toda regra de cálculo fica na API**, em `apps/api/src/simulacao/domain/` (TypeScript puro, sem Nest), e é coberta por testes em `simulador.spec.ts`, `bancoDeHoras.spec.ts`, `planilha.spec.ts` e `holerite.spec.ts`.
+- **Toda regra de cálculo fica na API**, em `apps/api/src/simulacao/domain/` (TypeScript puro, sem Nest), e é coberta por testes em `simulador.spec.ts`, `bancoDeHoras.spec.ts`, `referencia.spec.ts`, `holerite.spec.ts`, `decimoTerceiro.spec.ts`, `ppr.spec.ts` e `abono.spec.ts`.
   - `tabelas.ts`: tabelas legais (INSS, IRRF, redução da Lei 15.270/2025). Atualize todo ano.
   - `impostos.ts`: INSS progressivo e IRRF (desconto simplificado + redução).
   - `calendario.ts`: 5º dia útil e data do adiantamento (feriados nacionais).
@@ -32,8 +32,10 @@ docker-compose.yml   PostgreSQL 18 de desenvolvimento.
   - O repositório retorna só `Colaborador`. O hash da senha sai apenas em `findCredentials`, usado no login.
   - Mês sem registro em `horas_mensais` vale a jornada contratada.
 - O front importa **só tipos** da API (`apps/web/src/api.ts` → `../../api/src/...`). Não importe valores, porque isso levaria código do servidor para o bundle.
-- **Telas do front**: "Simulação" (`Painel.tsx`, só simula: o que é ajustado ali não é salvo, exceto as horas pelo botão da faixa), "Mês a mês" (`MesAMes.tsx`: tudo o que varia por mês, inclusive reajustes e lançamentos do holerite) e "Meus dados" (`MeusDados.tsx`: contrato e valores fixos). Dado novo por mês vai para "Mês a mês", não para "Meus dados".
+- **Telas do front**: "Simulação" (`Painel.tsx`, só simula; ordem CLT: salário do mês, gráfico de sobreaviso/extras, sem extras × com extras, aumento, banco, e 13º + férias lado a lado: o que é ajustado ali não é salvo, exceto as horas pelo botão da faixa), "Mês a mês" (`MesAMes.tsx`: tudo o que varia por mês, inclusive reajustes e lançamentos do holerite) e "Meus dados" (`MeusDados.tsx`: contrato e valores fixos). Dado novo por mês vai para "Mês a mês", não para "Meus dados". Todo dado por mês é indexado pelo **mês de referência (competência)** do holerite, nunca pelo mês do pagamento: a tela avisa isso e mostra a data de pagamento de cada mês (`pagamentosDoAno`, calculado na API).
 - Horas no formato do holerite (hh:mm): `CampoHoras` (`apps/web/src/CampoHoras.tsx`), que aceita "90:20" ou decimal. Em branco = null.
+- Gráfico da Simulação (CLT): sobreaviso e horas extras pagas por mês (`GraficoVariaveis.tsx`, dados em `variaveisPorMes` da API). Cores da paleta de referência validada para daltonismo (azul `#257de0` + laranja `#f47230`). O laranja tem contraste abaixo de 3:1, por isso o gráfico mantém a legenda e a visão em tabela. Clicar num mês seleciona esse mês no "Salário do mês". O PJ continua com o gráfico de horas semanais (`GraficoHoras.tsx`).
+- Card "Salário do mês" (CLT): componentes em `apps/web/src/salario/` (`CartaoSalarioMes` monta; `NavegadorMes`, `BarraComposicao`, `Holerite`, `LinhaPagamentos`; estilos em `salario.css`). Líquido em destaque, barra "para onde vai o bruto" (líquido azul, impostos laranja, outros descontos verde `#00b894`; todo bloco mostra a %, com largura mínima do rótulo), holerite com etiqueta de origem só nas linhas que pedem atenção (estimado, holerite, reajuste, mês a mês) e linha do tempo dos pagamentos.
 - Campos numéricos no front: sempre `CampoNumero` (`apps/web/src/CampoNumero.tsx`), nunca `<input type="number">` direto. Ele seleciona o valor ao focar (digitar substitui o 0) e permite apagar enquanto edita.
 - Em dev, o Vite repassa `/api` para `localhost:3000` mantendo o `Host`, para que cookie e CSRF tratem as chamadas como mesma origem.
 
@@ -59,20 +61,32 @@ Antes de concluir uma mudança: `npm test` na raiz e `npx tsc -b` em `apps/web`.
 
 - Valor-hora CLT = salário ÷ (jornada semanal × 5), ou seja, divisor 220 para 44h e 200 para 40h. Hora extra = valor-hora × (1 + adicional), com adicional mínimo de 50%.
 - Horas do mês = (média semanal − jornada) × 52/12.
-- **Banco de horas** (compensação) não integra 13º nem férias. **HE paga em folha** é habitual: a média mensal integra 13º e férias.
+- **Médias de variáveis no 13º e nas férias** (`decimoTerceiro.spec.ts`, caso de referência com valores de exemplo):
+  - Entram as variáveis habituais: sobreaviso (lançado ou dias × horas), HE pagas em folha e **horas do banco pagas** no fechamento (lançadas ou estimadas). Horas do banco compensadas com folga não entram.
+  - Duas partes, como no holerite (validado com um holerite real da 1ª parcela: 13º salário + média horas + média valor, diferença abaixo de 0,1%):
+    - **média de horas** (`valorHoras`): média das **horas** × valor-hora vigente (Súmula 347 do TST);
+    - **média de valor** (`valorDsr`): o DSR em reais de cada mês, com o valor-hora daquele mês, e depois a média.
+  - Tudo só sobre os meses trabalhados no ano. `decimoTerceiro.composicaoPrimeiraParcela` e `composicao` trazem salário, média de horas e média de valor, já proporcionais.
+  - DSR configurável (`dsrSobreVariaveis`: `horas_extras` é o padrão, pela Súmula 172; também `todas` ou `nenhum`). O fator de cada mês = (domingos + feriados nacionais) ÷ dias úteis (`fatorDSR` em `calendario.ts`).
+  - A média entra só no 13º e nas férias: o salário mensal ainda não paga DSR sobre HE.
 - **Fechamento do banco** (`domain/bancoDeHoras.ts`): ciclos de 3 ou 6 meses que fecham num dia fixo (ex.: dia 20 de mar/jun/set/dez). O ciclo vai do dia seguinte ao fechamento anterior até o dia do fechamento, e meses cortados entram proporcionais aos dias. O saldo positivo é pago como HE na folha do mês do fechamento (5º dia útil do mês seguinte: fechou 20/dez, cai no pagamento de janeiro). Saldo negativo não gera pagamento. As folgas informadas abatem o ciclo atual (o primeiro que fecha a partir do mês simulado). Dia maior que o mês usa o último dia. Ciclo que começa no ano anterior usa as horas desse ano, se registradas; se não houver, considera a jornada e a tela avisa.
-- 13º: avos = meses com 15 dias ou mais trabalhados no ano. 1ª parcela = 50% sem descontos. IR do 13º sem desconto simplificado.
+- 13º: avos = meses com 15 dias ou mais trabalhados no ano.
+  - 1ª parcela = (salário de outubro + média de jan a out) × avos/12 ÷ 2, sem descontos.
+  - 13º final = (salário de dezembro + média de jan a nov) × avos/12 (Decreto 57.155/65). INSS e IR saem todos na 2ª parcela. IR sem desconto simplificado.
+  - Férias: salário atual + média do ano.
 - Férias: venda de até 1/3 dos dias. Abono + 1/3 do abono sem INSS e sem IR.
 - Salário mensal: sobreaviso = 1/3 da hora normal (CLT art. 244 §2º). As horas de sobreaviso do mês = **dias de escala no mês** (`horas_mensais.dias_sobreaviso`, variam mês a mês) × **horas por dia** (padrão 24). Acionamento vale como HE. O banco entra no salário só nos meses de fechamento. Vale-alimentação é crédito à parte e o desconto sai da folha. Convênio médico, convênio odontológico e contribuição sindical são descontos mensais em R$ (só CLT), aplicados depois dos impostos: não reduzem a base do IRRF na fonte (saúde só é dedutível na declaração anual).
-- **IRRF** (`impostos.ts`): imposto da tabela e redução da Lei 15.270 são arredondados ao centavo cada um e depois subtraídos, como no holerite. Rendimento tributável até R$ 5.000 = IR zero (inclusive no 13º, sem simplificado). Caso de referência: `planilha.spec.ts` (valores de exemplo conferidos à mão).
+- **IRRF** (`impostos.ts`): imposto da tabela e redução da Lei 15.270 são arredondados ao centavo cada um e depois subtraídos, como no holerite. Rendimento tributável até R$ 5.000 = IR zero (inclusive no 13º, sem simplificado). Caso de referência: `referencia.spec.ts` (valores de exemplo conferidos à mão). Os testes usam só valores fictícios, nunca dados reais de colaboradores.
 - **FGTS** = 8% do bruto (depósito da empresa, não sai do líquido). **Carga tributária** = INSS + IRRF do mês.
 - **Impacto dos extras** (`calcularImpactoExtras`): recalcula o mês sem HE, banco, sobreaviso e acionamentos e compara com o mês completo: extras brutos, líquidos, aumento de carga tributária, de FGTS e aproveitamento (líquido ÷ bruto do extra). Fica `null` se o mês não tem extras.
 - **Projeção de aumento** (`projetarAumento`, parâmetro `aumentoSalarial` em R$ ou %): recalcula a simulação com o novo salário, mantendo extras e descontos. Como HE, banco e sobreaviso dependem do valor-hora, o bruto sobe um pouco mais que o aumento.
 - **Salário por mês** (reajuste no meio do ano): cada mês usa o salário da época (`salarioDoMes`) para salário-base, valor-hora, sobreaviso, banco do fechamento daquele mês e adiantamento. 13º usa o salário de dezembro; férias usam o salário atual. Projeção de aumento parte do salário do mês simulado. Na tela, mudar o salário de um mês faz os meses seguintes acompanharem.
 - **Lançado do holerite** (`lancamentosPorMes`, `holerite.spec.ts`): horas de sobreaviso lançadas substituem dias × horas por dia. Banco lançado (horas com o adicional do contrato + horas a 100%) substitui o valor do ciclo que fecha naquele mês, e o saldo estimado continua visível. Se for lançado num mês sem fechamento, entra só no salário daquele mês. "Sem extras × com extras" também zera o que foi lançado.
-- Pagamento: `integral` (5º dia útil do mês seguinte) ou `adiantamento` (percentual do salário-base no dia 20, sem descontos, antecipado se não for dia útil, e o saldo no 5º dia útil). Sábado conta como dia útil.
+- **Abono indenizatório** (`abonoPorMes`, `abono.spec.ts`): valores da convenção coletiva pagos à parte (ex.: diferenças pagas depois), no mês de referência de cada parcela. Fica sem INSS e sem FGTS (Lei 8.212, art. 28 §9º, "e", 7): a base deles é `baseInss` = bruto − abono. Entra na base do IR do mês, porque convenção coletiva não cria isenção de IR. Não conta como extra.
+- **PPR/PLR** (`pprPorMes`, `ppr.spec.ts`): valor bruto no mês de referência em que foi pago (pode haver mais de um no ano). Na tela é só um provento do salário daquele mês (não tem cartão próprio). Entra no bruto e no líquido do mês, mas fica fora da base do INSS, do FGTS e do IRRF mensal. Tem IR exclusivo pela tabela de PLR (`IR_PLR_2026` em `tabelas.ts`: isento até R$ 8.214,40), sobre o acumulado do ano menos o já retido (`irPpr`, que entra na carga tributária). Não conta como extra.
+- Pagamento: `integral` (5º dia útil do mês seguinte) ou `adiantamento` (sempre **40%** do salário-base do mês no dia 20, constante `PERCENTUAL_ADIANTAMENTO` em `simulador.ts`, não configurável, sem descontos, antecipado se não for dia útil, e o saldo no 5º dia útil). Sábado conta como dia útil.
 - PJ: sem 13º/férias/banco por lei. Mostramos a provisão mensal equivalente, as horas excedentes (se o contrato pagar), o recesso contratual e os impostos por alíquota estimada.
-- Simplificações conhecidas (candidatas a evolução): DSR sobre HE, reflexo do sobreaviso em 13º/férias, faltas reduzindo dias de férias, feriados locais, IR combinado de férias com o salário do mês.
+- Simplificações conhecidas (candidatas a evolução): DSR sobre HE no salário mensal, ajuste do 13º em janeiro pelas variáveis de dezembro, faltas reduzindo dias de férias, feriados locais, IR combinado de férias com o salário do mês.
 
 ## Segurança e dados
 

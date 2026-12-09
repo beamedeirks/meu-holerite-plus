@@ -1,10 +1,13 @@
-import { arredondar, calcularINSS, calcularIRRF, type ResultadoIRRF } from './impostos.js'
+import { arredondar, calcularINSS, calcularIRPLR, calcularIRRF, type ResultadoIRRF } from './impostos.js'
 import { calcularBancoDeHoras, valorBancoLancado, type BancoLancado, type ResumoBanco } from './bancoDeHoras.js'
-import { dataAdiantamento, quintoDiaUtilAposCompetencia } from './calendario.js'
+import { dataAdiantamento, fatorDSR, quintoDiaUtilAposCompetencia } from './calendario.js'
 import { ALIQUOTA_FGTS, SEMANAS_POR_MES } from './tabelas.js'
-import type { Colaborador, LancamentoHolerite, ParametrosSimulacao } from './tipos.js'
+import type { Colaborador, DsrSobreVariaveis, LancamentoHolerite, ParametrosSimulacao } from './tipos.js'
 
 const r = arredondar
+
+/** Adiantamento no dia 20: sempre 40% do salário-base do mês (sem descontos). */
+export const PERCENTUAL_ADIANTAMENTO = 0.4
 
 /** Salário vigente no mês (1..12): o do histórico, se houver, senão o atual. */
 export const salarioDoMes = (c: Colaborador, mes: number): number => c.salarioPorMes?.[mes - 1] ?? c.salario
@@ -60,10 +63,17 @@ export interface SimulacaoCLT {
   valorHora: number
   valorHoraExtra: number
   divisor: number
-  /** Média mensal de horas extras pagas que integra 13º e férias (só quando pagas em folha). */
-  mediaVariaveis: number
+  /** Média mensal de horas extras pagas em folha (provento mensal no modo 'pago'). */
+  mediaHorasExtrasMensal: number
+  /** Base das férias: salário atual + média das variáveis habituais do ano. */
   remuneracaoBase: number
   mensal: SalarioMensal
+  /** Sobreaviso e horas extras pagas em cada mês (sem DSR), para o gráfico do ano. */
+  variaveisPorMes: VariaveisDoMes[]
+  /** PLR/PPR do ano: cada pagamento com o IR exclusivo retido. */
+  pprAno: { pagamentos: PagamentoPPR[]; bruto: number; ir: number; liquido: number }
+  /** Quando cai o pagamento de cada mês de referência (competência) do ano. */
+  pagamentosDoAno: PagamentoDoMes[]
   /** Quanto os extras do mês somam e quanto custam em impostos (null se o mês não tem extras). */
   impactoExtras: ImpactoExtras | null
   /** Comparação atual × com aumento (null quando não há aumento informado). */
@@ -81,6 +91,14 @@ export interface SimulacaoCLT {
   }
   decimoTerceiro: {
     avos: number
+    /** Média de jan a out (com o salário de outubro): base da 1ª parcela. */
+    mediaPrimeiraParcela: MediaVariaveis
+    /** Média de jan a nov (com o salário de dezembro): base do 13º final. */
+    media: MediaVariaveis
+    /** 1ª parcela como no holerite: metade do salário de out + metade das médias. */
+    composicaoPrimeiraParcela: Composicao13
+    /** 13º final: salário de dez + médias (proporcionais aos avos). */
+    composicao: Composicao13
     bruto: number
     primeiraParcela: number
     inss: number
@@ -88,7 +106,132 @@ export interface SimulacaoCLT {
     segundaParcela: number
     liquido: number
   }
-  ferias: CalculoFerias & { semVender: CalculoFerias; ganhoAoVender: number }
+  ferias: CalculoFerias & { semVender: CalculoFerias; ganhoAoVender: number; media: MediaVariaveis }
+}
+
+/**
+ * Média mensal das variáveis habituais que integram 13º e férias, em duas partes, como no holerite:
+ * - média de horas: sobreaviso e horas extras pagas (em folha ou no banco), média das HORAS ×
+ *   valor-hora vigente (Súmula 347 do TST);
+ * - média de valor: o reflexo de DSR, se configurado, apurado em reais em cada mês (com o
+ *   valor-hora daquele mês) e depois tirada a média.
+ * Sempre sobre os meses trabalhados do período.
+ */
+export interface MediaVariaveis {
+  /** Meses considerados (ex.: 1 a 10). 0 = nenhum mês trabalhado no período. */
+  meses: number
+  ate: number // último mês do período
+  horasSobreaviso: number // média por mês
+  horasExtras: number // média por mês, com o adicional do contrato
+  horasExtras100: number // média por mês, a 100%
+  valorHora: number
+  dsr: DsrSobreVariaveis
+  valorHoras: number // "média de horas": R$ por mês
+  valorDsr: number // "média de valor": DSR médio, R$ por mês
+  valor: number // total, R$ por mês
+}
+
+/** Composição de um valor do 13º, como sai no holerite (já proporcional aos avos). */
+export interface Composicao13 {
+  salario: number
+  mediaHoras: number
+  mediaValor: number
+}
+
+/** Variáveis de um mês: horas e valores pagos (com o valor-hora do mês) e de onde vieram. */
+export interface VariaveisDoMes {
+  mes: number
+  horasSobreaviso: number
+  valorSobreaviso: number
+  sobreavisoDoHolerite: boolean
+  /** HE pagas: em folha (modo 'pago') ou no fechamento/lançamento do banco. */
+  horasExtras: number // com o adicional do contrato
+  horasExtras100: number
+  valorExtras: number
+  extrasDoHolerite: boolean
+}
+
+/** Horas variáveis de cada mês (jan..dez) e o DSR de cada mês, em reais. */
+interface HorasVariaveis {
+  sobreaviso: number[]
+  extras: number[]
+  extras100: number[]
+  dsr: number[]
+}
+
+function calcularMedia(
+  h: HorasVariaveis,
+  periodo: { inicio: number; ate: number },
+  valorHora: number,
+  adicional: number,
+  dsr: DsrSobreVariaveis,
+): MediaVariaveis {
+  const meses = Math.max(0, periodo.ate - periodo.inicio + 1)
+  const media = (a: number[]) => (meses ? a.slice(periodo.inicio - 1, periodo.ate).reduce((s, x) => s + x, 0) / meses : 0)
+  const horasSobreaviso = media(h.sobreaviso)
+  const horasExtras = media(h.extras)
+  const horasExtras100 = media(h.extras100)
+  const valorHoras = (horasSobreaviso * valorHora) / 3 + horasExtras * valorHora * (1 + adicional) + horasExtras100 * valorHora * 2
+  const valorDsr = media(h.dsr)
+  return {
+    meses,
+    ate: periodo.ate,
+    horasSobreaviso: r(horasSobreaviso),
+    horasExtras: r(horasExtras),
+    horasExtras100: r(horasExtras100),
+    valorHora: r(valorHora),
+    dsr,
+    valorHoras: r(valorHoras),
+    valorDsr: r(valorDsr),
+    valor: r(r(valorHoras) + r(valorDsr)), // soma das linhas, como no holerite
+  }
+}
+
+/** Primeiro mês trabalhado no ano (mês de admissão, se for no próprio ano). */
+function primeiroMesNoAno(dataAdmissao: string, ano: number): number {
+  const [aa, mm] = dataAdmissao.split('-').map(Number)
+  if (aa < ano) return 1
+  if (aa > ano) return 13
+  return mm
+}
+
+/** Um pagamento de PLR/PPR: tributação exclusiva, fora do salário (sem INSS e sem FGTS). */
+export interface PagamentoPPR {
+  mes: number // mês de referência
+  bruto: number
+  /** PPR já pago antes no ano (entra no cálculo do IR acumulado). */
+  pagoAntesNoAno: number
+  ir: number
+  liquido: number
+}
+
+/** IR exclusivo de cada PPR do ano, acumulando os pagamentos anteriores. */
+export function calcularPPRAno(pprPorMes: number[] | undefined): PagamentoPPR[] {
+  const pagamentos: PagamentoPPR[] = []
+  let acumulado = 0
+  ;(pprPorMes ?? []).forEach((bruto, i) => {
+    if (!(bruto > 0)) return
+    const ir = calcularIRPLR(bruto, acumulado)
+    pagamentos.push({ mes: i + 1, bruto: r(bruto), pagoAntesNoAno: r(acumulado), ir, liquido: r(bruto - ir) })
+    acumulado += bruto
+  })
+  return pagamentos
+}
+
+/** Datas de pagamento de um mês de referência: adiantamento (se houver) e saldo/integral. */
+export interface PagamentoDoMes {
+  mes: number // 1..12, mês de referência (competência) do holerite
+  adiantamento: string | null // ISO, dia 20 (antecipado se não for dia útil)
+  saldo: string // ISO, 5º dia útil do mês seguinte
+}
+
+/** Datas de pagamento das 12 competências do ano. */
+export function pagamentosDoAno(ano: number, formaPagamento: 'integral' | 'adiantamento'): PagamentoDoMes[] {
+  return Array.from({ length: 12 }, (_, i) => ({
+    mes: i + 1,
+    adiantamento: formaPagamento === 'adiantamento' ? dataAdiantamento(ano, i + 1) : null,
+    saldo: quintoDiaUtilAposCompetencia(ano, i + 1),
+  }))
 }
 
 export interface Pagamento {
@@ -107,14 +250,24 @@ export interface SalarioMensal {
   sobreavisoLancado: boolean
   /** Banco lançado do holerite neste mês (horas e valores a 50% e 100%). */
   bancoLancado: BancoLancado | null
+  /** PPR pago neste mês: entra no bruto e no líquido, mas fora do INSS, do IRRF mensal e do FGTS. */
+  ppr: PagamentoPPR | null
   proventos: {
     salario: number
     horasExtrasMedias: number // só quando HE são pagas em folha
     sobreaviso: number
     acionamentoSobreaviso: number
     bancoDeHoras: number
+    /** Sem INSS e sem FGTS; tributável no IR do mês. */
+    abonoIndenizatorio: number
+    /** PLR/PPR do mês de referência: IR exclusivo (`irPpr`), sem INSS e sem FGTS. */
+    ppr: number
   }
   bruto: number
+  /** Base do INSS e do FGTS: o bruto sem o abono indenizatório e sem o PPR. */
+  baseInss: number
+  /** IR exclusivo sobre o PPR do mês (tabela de PLR, acumulado no ano). */
+  irPpr: number
   inss: number
   irrf: ResultadoIRRF
   descontoValeAlimentacao: number
@@ -129,7 +282,7 @@ export interface SalarioMensal {
   totalComBeneficios: number
   /** Depósito da empresa (8% do bruto): não sai do líquido. */
   fgts: number
-  /** INSS + IRRF do mês. */
+  /** INSS + IRRF do mês (+ IR exclusivo do PPR, quando houver). */
   cargaTributaria: number
 }
 
@@ -264,9 +417,8 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
   const valorHoraExtra = valorHora * (1 + p.adicionalHoraExtra)
   const pago = p.tratamentoHorasExtras === 'pago'
 
+  // HE pagas em folha todo mês: entram como provento pela média mensal.
   const mediaVariaveis = pago ? horas.mediaHorasExcedentesMes * valorHoraExtra : 0
-  // Férias pelo salário atual; 13º pelo salário de dezembro.
-  const remuneracaoBase = c.salario + mediaVariaveis
 
   // Banco de horas por ciclos de fechamento: o saldo positivo é pago na folha do mês do fechamento.
   const fechamento = pago
@@ -306,7 +458,10 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
 
   const horasSobreavisoDoMes = (mes: number) =>
     lancamentoDoMes(c, mes)?.horasSobreaviso ?? (p.diasSobreavisoPorMes[mes - 1] ?? 0) * p.horasPorDiaSobreaviso
+  const pprAno = calcularPPRAno(c.pprPorMes)
   const variaveis: VariaveisMes = {
+    abonoIndenizatorio: c.abonoPorMes?.[p.mesReferencia - 1] ?? 0,
+    ppr: pprAno.find((x) => x.mes === p.mesReferencia) ?? null,
     salarioBase: salarioDoMes(c, p.mesReferencia),
     valorHora,
     valorHoraExtra,
@@ -316,10 +471,80 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
     banco,
   }
 
-  // 13º — tributação exclusiva: deduções legais apenas (sem desconto simplificado)
+  // Variáveis habituais de cada mês, para as médias do 13º e das férias.
+  const extras = Array<number>(12).fill(0)
+  const extras100 = Array<number>(12).fill(0)
+  const extrasDoHolerite = Array<boolean>(12).fill(false)
+  for (let m = 1; m <= 12; m++) {
+    if (pago) {
+      extras[m - 1] = Math.max(0, horas.saldoPorMes[m - 1])
+      continue
+    }
+    // Banco: só as horas pagas (no fechamento ou lançadas do holerite); as compensadas com folga não integram.
+    const ciclo = fechamento?.ciclos.find((ci) => ci.mesFechamento === m)
+    const lanc = lancamentoDoMes(c, m)
+    if (ciclo?.lancado) {
+      extras[m - 1] = ciclo.lancado.horasNormal
+      extras100[m - 1] = ciclo.lancado.horas100
+      extrasDoHolerite[m - 1] = true
+    } else if (ciclo) {
+      extras[m - 1] = Math.max(0, ciclo.saldoFinal)
+    } else if (lanc && (lanc.horasBancoNormal !== null || lanc.horasBanco100 !== null)) {
+      extras[m - 1] = lanc.horasBancoNormal ?? 0
+      extras100[m - 1] = lanc.horasBanco100 ?? 0
+      extrasDoHolerite[m - 1] = true
+    }
+  }
+  const variaveisPorMes: VariaveisDoMes[] = Array.from({ length: 12 }, (_, i) => {
+    const vhMes = valorHoraPorMes[i]
+    const sob = horasSobreavisoDoMes(i + 1)
+    return {
+      mes: i + 1,
+      horasSobreaviso: r(sob),
+      valorSobreaviso: r((sob * vhMes) / 3),
+      sobreavisoDoHolerite: lancamentoDoMes(c, i + 1)?.horasSobreaviso != null,
+      horasExtras: r(extras[i]),
+      horasExtras100: r(extras100[i]),
+      valorExtras: r(extras[i] * vhMes * (1 + p.adicionalHoraExtra) + extras100[i] * vhMes * 2),
+      extrasDoHolerite: extrasDoHolerite[i],
+    }
+  })
+  const dsr = p.dsrSobreVariaveis
+  // DSR (Súmula 172): valor das variáveis do mês ÷ dias úteis × domingos e feriados, em reais.
+  const dsrPorMes = variaveisPorMes.map((v, i) =>
+    dsr === 'nenhum' ? 0 : ((dsr === 'todas' ? v.valorSobreaviso : 0) + v.valorExtras) * fatorDSR(p.ano, i + 1),
+  )
+  const variaveisAno: HorasVariaveis = {
+    sobreaviso: Array.from({ length: 12 }, (_, i) => horasSobreavisoDoMes(i + 1)),
+    extras,
+    extras100,
+    dsr: dsrPorMes,
+  }
+  const inicio = primeiroMesNoAno(c.dataAdmissao, p.ano)
+  const media = (ate: number, salario: number) =>
+    calcularMedia(variaveisAno, { inicio, ate }, salario / divisor, p.adicionalHoraExtra, dsr)
+
+  // 13º (Lei 4.090/62 e 4.749/65; Decreto 57.155/65): 1ª parcela = metade do salário de
+  // outubro + média até outubro; o 13º final usa o salário de dezembro + média até novembro.
+  // Tributação exclusiva, na 2ª parcela: deduções legais apenas (sem desconto simplificado).
   const avos = mesesTrabalhadosNoAno(c.dataAdmissao, p.ano)
-  const bruto13 = ((salarioDoMes(c, 12) + mediaVariaveis) * avos) / 12
-  const primeira = bruto13 / 2
+  const mediaPrimeira = media(10, salarioDoMes(c, 10))
+  const media13 = media(11, salarioDoMes(c, 12))
+  /** Salário + média de horas + média de valor, proporcionais aos avos (e à metade, na 1ª parcela). */
+  const compor = (salario: number, m: MediaVariaveis, fracao: number): Composicao13 => ({
+    salario: r(salario * fracao),
+    mediaHoras: r(m.valorHoras * fracao),
+    mediaValor: r(m.valorDsr * fracao),
+  })
+  const soma = (x: Composicao13) => x.salario + x.mediaHoras + x.mediaValor
+  const composicaoPrimeira = compor(salarioDoMes(c, 10), mediaPrimeira, avos / 12 / 2)
+  const composicao13 = compor(salarioDoMes(c, 12), media13, avos / 12)
+  const bruto13 = soma(composicao13)
+  const primeira = soma(composicaoPrimeira)
+
+  // Férias: salário atual + média das variáveis do ano.
+  const mediaFerias = media(12, c.salario)
+  const remuneracaoBase = c.salario + mediaFerias.valor
   const inss13 = calcularINSS(bruto13)
   const irrf13 = calcularIRRF(bruto13, { inss: inss13, dependentes: c.dependentes, permitirSimplificado: false })
   const segunda = bruto13 - primeira - inss13 - irrf13.imposto
@@ -335,7 +560,7 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
     valorHora: r(valorHora),
     valorHoraExtra: r(valorHoraExtra),
     divisor,
-    mediaVariaveis: r(mediaVariaveis),
+    mediaHorasExtrasMensal: r(mediaVariaveis),
     remuneracaoBase: r(remuneracaoBase),
     sobreavisoAno: (() => {
       const dias = p.diasSobreavisoPorMes.reduce((a, d) => a + d, 0)
@@ -349,6 +574,14 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
       return { dias, horas: r(horasAno), valor: r(valor) }
     })(),
     mensal,
+    pagamentosDoAno: pagamentosDoAno(p.ano, p.formaPagamento),
+    variaveisPorMes,
+    pprAno: {
+      pagamentos: pprAno,
+      bruto: r(pprAno.reduce((a, x) => a + x.bruto, 0)),
+      ir: r(pprAno.reduce((a, x) => a + x.ir, 0)),
+      liquido: r(pprAno.reduce((a, x) => a + x.liquido, 0)),
+    },
     impactoExtras: calcularImpactoExtras(c, p, mensal, variaveis),
     projecaoAumento: projetarAumento(c, p, mensal),
     bancoDeHoras: {
@@ -359,6 +592,10 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
     },
     decimoTerceiro: {
       avos,
+      mediaPrimeiraParcela: mediaPrimeira,
+      media: media13,
+      composicaoPrimeiraParcela: composicaoPrimeira,
+      composicao: composicao13,
       bruto: r(bruto13),
       primeiraParcela: r(primeira),
       inss: inss13,
@@ -366,7 +603,7 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
       segundaParcela: r(segunda),
       liquido: r(primeira + segunda),
     },
-    ferias: { ...ferias, semVender, ganhoAoVender: r(ferias.liquido - semVender.liquido) },
+    ferias: { ...ferias, semVender, ganhoAoVender: r(ferias.liquido - semVender.liquido), media: mediaFerias },
   }
 }
 
@@ -391,6 +628,8 @@ export interface VariaveisMes {
   horasSobreaviso: number
   sobreavisoLancado: boolean
   banco: { valor: number; lancado: BancoLancado | null }
+  ppr: PagamentoPPR | null
+  abonoIndenizatorio: number
 }
 
 export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v: VariaveisMes): SalarioMensal {
@@ -402,21 +641,27 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
     sobreaviso: (horasSobreaviso * v.valorHora) / 3,
     acionamentoSobreaviso: p.horasAcionamentoMes * v.valorHoraExtra,
     bancoDeHoras: v.banco.valor,
+    abonoIndenizatorio: v.abonoIndenizatorio,
+    ppr: v.ppr?.bruto ?? 0,
   }
   const bruto = Object.values(proventos).reduce((s, x) => s + x, 0)
-  const inss = calcularINSS(bruto)
-  const irrf = calcularIRRF(bruto, { inss, dependentes: c.dependentes, permitirSimplificado: true })
+  // Abono indenizatório: fora do INSS e do FGTS (Lei 8.212, art. 28 §9º, "e", 7), mas tributável no IR.
+  // PPR: fora do INSS, do FGTS e do IRRF mensal (Lei 10.101/2000): tem IR exclusivo próprio.
+  const baseInss = bruto - v.abonoIndenizatorio - proventos.ppr
+  const irPpr = v.ppr?.ir ?? 0
+  const inss = calcularINSS(baseInss)
+  const irrf = calcularIRRF(bruto - proventos.ppr, { inss, dependentes: c.dependentes, permitirSimplificado: true })
   const descontoVA = Math.min(p.descontoValeAlimentacao, p.valeAlimentacao)
   const outrosDescontos = p.descontoConvenioMedico + p.descontoConvenioOdontologico + p.contribuicaoSindical
-  const liquido = bruto - inss - irrf.imposto - descontoVA - outrosDescontos
+  const liquido = bruto - inss - irrf.imposto - irPpr - descontoVA - outrosDescontos
 
   const quintoDiaUtil = quintoDiaUtilAposCompetencia(p.ano, p.mesReferencia)
   const pagamentos: Pagamento[] =
     p.formaPagamento === 'adiantamento'
       ? (() => {
-          const adiantamento = v.salarioBase * p.percentualAdiantamento
+          const adiantamento = v.salarioBase * PERCENTUAL_ADIANTAMENTO
           return [
-            { descricao: `Adiantamento (${Math.round(p.percentualAdiantamento * 100)}%)`, data: dataAdiantamento(p.ano, p.mesReferencia), valor: r(adiantamento) },
+            { descricao: `Adiantamento (${Math.round(PERCENTUAL_ADIANTAMENTO * 100)}%)`, data: dataAdiantamento(p.ano, p.mesReferencia), valor: r(adiantamento) },
             { descricao: 'Saldo do salário', data: quintoDiaUtil, valor: r(liquido - adiantamento) },
           ]
         })()
@@ -429,14 +674,19 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
     horasSobreaviso: r(horasSobreaviso),
     sobreavisoLancado: v.sobreavisoLancado,
     bancoLancado: v.banco.lancado,
+    ppr: v.ppr,
     proventos: {
       salario: r(proventos.salario),
       horasExtrasMedias: r(proventos.horasExtrasMedias),
       sobreaviso: r(proventos.sobreaviso),
       acionamentoSobreaviso: r(proventos.acionamentoSobreaviso),
       bancoDeHoras: r(proventos.bancoDeHoras),
+      abonoIndenizatorio: r(proventos.abonoIndenizatorio),
+      ppr: r(proventos.ppr),
     },
     bruto: r(bruto),
+    baseInss: r(baseInss),
+    irPpr,
     inss,
     irrf,
     descontoValeAlimentacao: r(descontoVA),
@@ -448,8 +698,8 @@ export function calcularSalarioMensal(c: Colaborador, p: ParametrosSimulacao, v:
     pagamentos,
     valeAlimentacao: r(p.valeAlimentacao),
     totalComBeneficios: r(liquido + p.valeAlimentacao),
-    fgts: r(bruto * ALIQUOTA_FGTS),
-    cargaTributaria: r(inss + irrf.imposto),
+    fgts: r(baseInss * ALIQUOTA_FGTS),
+    cargaTributaria: r(inss + irrf.imposto + irPpr),
   }
 }
 
@@ -505,9 +755,9 @@ export function parametrosIniciais(c: Colaborador, ano: number): ParametrosSimul
     mesReferenciaFechamentoBanco: c.clt?.mesReferenciaFechamentoBanco ?? 12,
     diasFeriasDireito: 30,
     diasVendidos: 0,
+    dsrSobreVariaveis: c.clt?.dsrSobreVariaveis ?? 'horas_extras',
     mesReferencia: new Date().getMonth() + 1,
     formaPagamento: c.clt?.formaPagamento ?? 'integral',
-    percentualAdiantamento: c.clt?.percentualAdiantamento ?? 0.4,
     diasSobreavisoPorMes: [...(c.diasSobreavisoPorMes ?? Array(12).fill(0))],
     horasPorDiaSobreaviso: c.clt?.horasPorDiaSobreaviso ?? 24,
     horasAcionamentoMes: 0,

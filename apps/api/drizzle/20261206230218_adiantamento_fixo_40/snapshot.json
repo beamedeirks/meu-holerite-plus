@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "17efe44a-9d59-4484-891d-d9cc77c88bb8",
+  "prevIds": [
+    "1c93ad24-48e2-4388-98b4-b281b7e24e99"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "percentual_adiantamento"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.percentual_adiantamento",
+        "n|col|public.configuracoes_clt.percentual_adiantamento",
+        "e|col|public.configuracoes_clt.percentual_adiantamento"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"configuracoes_clt\",\"percentual_adiantamento\"]"
+    }
+  ]
+}

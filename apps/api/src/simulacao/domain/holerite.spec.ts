@@ -6,7 +6,8 @@ import { LANCAMENTO_VAZIO, type Colaborador, type LancamentoHolerite } from './t
  *   HORAS SOBREAVISO      90:20
  *   BANCO DE HORAS 50%    50:30
  *   BANCO DE HORAS 100%   08:45
- * Salário de R$ 5.500 até junho e R$ 6.600 a partir de julho (valores de exemplo), jornada 44 h.
+ * Salário de R$ 5.500 até junho (R$ 25/h) e R$ 6.600 a partir de julho (R$ 30/h), jornada 44 h.
+ * Todos os valores são de exemplo.
  */
 const hhmm = (h: number, m: number) => h + m / 60;
 const lancamentos: LancamentoHolerite[] = Array.from({ length: 12 }, () => ({ ...LANCAMENTO_VAZIO }));
@@ -34,7 +35,6 @@ const colaboradora: Colaborador = {
     diaFechamentoBanco: 20,
     mesReferenciaFechamentoBanco: 12,
     formaPagamento: 'adiantamento',
-    percentualAdiantamento: 0.4,
     horasPorDiaSobreaviso: 24,
     valeAlimentacao: 0,
     descontoValeAlimentacao: 0,
@@ -63,8 +63,10 @@ describe('salário por mês (reajuste no meio do ano)', () => {
     expect(ago.mensal.salarioDoHistorico).toBe(false);
   });
 
-  it('13º pelo salário de dezembro', () => {
-    expect(simularCLT(colaboradora, params(3)).decimoTerceiro.bruto).toBe(6600);
+  it('13º pelo salário de dezembro (+ média das variáveis com o valor-hora de dezembro)', () => {
+    const d = simularCLT(colaboradora, params(3)).decimoTerceiro;
+    expect(d.media.valorHora).toBe(30); // 6600 / 220
+    expect(d.bruto).toBeCloseTo(6600 + d.media.valor, 2);
   });
 
   it('PJ: faturamento soma o valor de cada mês', () => {
@@ -85,7 +87,7 @@ describe('lançamento do holerite (março)', () => {
   it('banco: 50:30 a 50% e 08:45 a 100% no lugar do saldo estimado do ciclo', () => {
     expect(mar.bancoLancado).toMatchObject({ horasNormal: 50.5, horas100: 8.75, valorNormal: 1893.75, valor100: 437.5 });
     expect(mar.proventos.bancoDeHoras).toBe(2331.25);
-    expect(mar.bruto).toBe(8584.03);
+    expect(mar.bruto).toBe(8584.03); // 5.500 + 752,78 + 2.331,25
   });
 
   it('o ciclo de março mostra o lançado e o total do ano usa esse valor', () => {
@@ -114,12 +116,26 @@ describe('lançamento do holerite (março)', () => {
   it('sem extras × com extras zera também o que foi lançado', () => {
     const i = simularCLT(colaboradora, params(3)).impactoExtras!;
     expect(i.semExtras.bruto).toBe(5500);
-    expect(i.brutoExtras).toBe(3084.03);
+    expect(i.brutoExtras).toBe(3084.03); // 752,78 + 2.331,25
   });
 
   it('projeção de aumento parte do salário do mês simulado', () => {
     const s = simularCLT(colaboradora, { ...params(3), aumentoSalarial: { tipo: 'percentual', valor: 10 } });
     expect(s.projecaoAumento!.aumentoBruto).toBe(550);
     expect(s.projecaoAumento!.projetado.proventos.salario).toBe(6050);
+  });
+});
+
+describe('datas de pagamento por mês de referência', () => {
+  it('cada competência é paga no 5º dia útil do mês seguinte; com adiantamento, também no dia 20', () => {
+    const datas = simularCLT(colaboradora, params(3)).pagamentosDoAno;
+    expect(datas).toHaveLength(12);
+    expect(datas[2]).toEqual({ mes: 3, adiantamento: '2026-03-20', saldo: '2026-04-07' });
+    expect(datas[11].saldo).toBe('2027-01-07'); // dezembro cai em janeiro
+  });
+
+  it('pagamento integral: sem adiantamento', () => {
+    const datas = simularCLT(colaboradora, { ...params(3), formaPagamento: 'integral' }).pagamentosDoAno;
+    expect(datas[2]).toEqual({ mes: 3, adiantamento: null, saldo: '2026-04-07' });
   });
 });

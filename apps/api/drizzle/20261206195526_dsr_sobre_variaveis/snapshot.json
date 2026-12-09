@@ -1,0 +1,78 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1c93ad24-48e2-4388-98b4-b281b7e24e99",
+  "prevIds": [
+    "c2b9b613-6a5a-42c7-b4ef-aa6e344aac0f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "dsr_sobre_variaveis"
+      ],
+      "writes": [
+        "s|enum|public.dsr_sobre_variaveis",
+        "n|enum|public.dsr_sobre_variaveis",
+        "e|enum|public.dsr_sobre_variaveis",
+        "n|type|public.dsr_sobre_variaveis"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "configuracoes_clt",
+        "dsr_sobre_variaveis"
+      ],
+      "writes": [
+        "s|col|public.configuracoes_clt.dsr_sobre_variaveis",
+        "n|col|public.configuracoes_clt.dsr_sobre_variaveis",
+        "e|col|public.configuracoes_clt.dsr_sobre_variaveis"
+      ],
+      "reads": [
+        "n|tbl|public.configuracoes_clt",
+        "n|sch|public",
+        "n|enum|public.dsr_sobre_variaveis"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dsr_sobre_variaveis",
+        "values": [
+          "nenhum",
+          "horas_extras",
+          "todas"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "configuracoes_clt",
+        "name": "dsr_sobre_variaveis",
+        "type": "dsr_sobre_variaveis",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'horas_extras'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

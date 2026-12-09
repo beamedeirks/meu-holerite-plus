@@ -1,0 +1,2 @@
+CREATE TYPE "dsr_sobre_variaveis" AS ENUM('nenhum', 'horas_extras', 'todas');--> statement-breakpoint
+ALTER TABLE "configuracoes_clt" ADD COLUMN "dsr_sobre_variaveis" "dsr_sobre_variaveis" DEFAULT 'horas_extras'::"dsr_sobre_variaveis" NOT NULL;

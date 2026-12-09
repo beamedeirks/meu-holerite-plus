@@ -10,7 +10,10 @@ import {
 } from './api'
 import { hhmm, horas, MESES, moeda, percentual } from './formato'
 import { GraficoHoras } from './GraficoHoras'
+import { GraficoVariaveis } from './GraficoVariaveis'
 import { CampoNumero } from './CampoNumero'
+import { CartaoSalarioMes } from './salario/CartaoSalarioMes'
+import { Parcelas13 } from './salario/Parcelas13'
 
 interface Props {
   colaborador: Colaborador
@@ -110,7 +113,8 @@ export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPe
         <p className="centro">Calculando…</p>
       ) : (
         <>
-          <section className="cartao">
+          {resultado.regime === 'PJ' && (
+            <section className="cartao">
             <div className="cartao-titulo">
               <h2>Suas horas no ano</h2>
               <p className="secundario">
@@ -141,6 +145,7 @@ export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPe
               }}
             />
           </section>
+          )}
 
           {resultado.regime === 'CLT' ? (
             <PainelCLT r={resultado} p={params} mudar={mudar} aoAbrirMeses={aoAbrirMeses} />
@@ -160,24 +165,59 @@ export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPe
 
 type Mudar = <K extends keyof ParametrosSimulacao>(k: K, v: ParametrosSimulacao[K]) => void
 
+function CartaoVariaveis({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: ParametrosSimulacao; mudar: Mudar; aoAbrirMeses: () => void }) {
+  return (
+    <section className="cartao">
+      <div className="cartao-titulo">
+        <h2>Sobreaviso e horas extras no ano</h2>
+        <p className="secundario">
+          Horas de cada mês de referência, do holerite ou estimadas. Clique num mês para ver o salário dele. Para
+          lançar ou corrigir, use <button className="link" onClick={aoAbrirMeses}>Mês a mês</button>.
+        </p>
+      </div>
+      <div className="kpis">
+        <Kpi rotulo="Sobreaviso no ano" valor={`${hhmm(r.sobreavisoAno.horas)} · ${moeda(r.sobreavisoAno.valor)}`} />
+        <Kpi rotulo="Horas extras pagas no ano" valor={`${hhmm(r.bancoDeHoras.horasPagasNoAno)} · ${moeda(r.bancoDeHoras.valor)}`} />
+        <Kpi rotulo="Média que entra no 13º e nas férias" valor={`${moeda(r.decimoTerceiro.media.valor)}/mês`} />
+      </div>
+      <GraficoVariaveis dados={r.variaveisPorMes} mesSelecionado={p.mesReferencia} aoSelecionarMes={(mes) => mudar('mesReferencia', mes)} />
+    </section>
+  )
+}
+
+/** Simulação CLT: salário do mês primeiro; 13º e férias lado a lado numa linha própria. */
 function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: ParametrosSimulacao; mudar: Mudar; aoAbrirMeses: () => void }) {
   const banco = r.bancoDeHoras.tratamento === 'banco'
   return (
-    <div className="grade-cartoes">
-      <SalarioMensal r={r} p={p} mudar={mudar} banco={banco} aoAbrirMeses={aoAbrirMeses} />
+    <>
+      <CartaoSalarioMes r={r} p={p} mudar={mudar} banco={banco} aoAbrirMeses={aoAbrirMeses} />
+      <CartaoVariaveis r={r} p={p} mudar={mudar} aoAbrirMeses={aoAbrirMeses} />
       <CartaoImpactoExtras r={r} p={p} />
       <CartaoAumento r={r} p={p} mudar={mudar} />
       <CartaoBanco r={r} p={p} mudar={mudar} />
 
+      <div className="linha-dupla" role="group" aria-label="13º salário e férias">
+
       <Cartao titulo="13º salário" destaque={moeda(r.decimoTerceiro.liquido)} legenda="líquido no ano">
+        <label>
+          DSR nas médias de variáveis
+          <select value={p.dsrSobreVariaveis} onChange={(e) => mudar('dsrSobreVariaveis', e.target.value as ParametrosSimulacao['dsrSobreVariaveis'])}>
+            <option value="horas_extras">Só nas horas extras / banco pago</option>
+            <option value="todas">Horas extras e sobreaviso</option>
+            <option value="nenhum">Sem DSR</option>
+          </select>
+        </label>
+        <Parcelas13 d={r.decimoTerceiro} />
         <Linhas itens={[
           ['Avos no ano', `${r.decimoTerceiro.avos}/12`],
-          ['Valor bruto', moeda(r.decimoTerceiro.bruto)],
-          ['1ª parcela (até 30/nov, sem descontos)', moeda(r.decimoTerceiro.primeiraParcela)],
-          ['INSS', `− ${moeda(r.decimoTerceiro.inss)}`],
-          ['IRRF', `− ${moeda(r.decimoTerceiro.irrf.imposto)}`],
-          ['2ª parcela (até 20/dez)', moeda(r.decimoTerceiro.segundaParcela)],
+          ['13º bruto (salário de dez + médias)', moeda(r.decimoTerceiro.bruto)],
         ]} />
+        <DetalheMedia m={r.decimoTerceiro.media} adicional={p.adicionalHoraExtra} />
+        <p className="nota">
+          Como no holerite: média de horas = horas médias do período × valor-hora atual; média de valor = DSR das horas,
+          apurado em reais em cada mês. A 1ª parcela usa o salário de outubro e a média de jan a out; o 13º final, o salário
+          de dezembro e a média de jan a nov. INSS e IR saem todos na 2ª parcela.
+        </p>
       </Cartao>
 
       <Cartao titulo="Férias" destaque={moeda(r.ferias.liquido)} legenda={`líquido · ${r.ferias.diasGozados} dias de descanso`}>
@@ -194,6 +234,7 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
           </label>
         </div>
         <Linhas itens={[
+          ['Base (salário atual + média de variáveis)', `${moeda(r.remuneracaoBase)} (+${moeda(r.ferias.media.valor)})`],
           [`Férias (${r.ferias.diasGozados} dias)`, moeda(r.ferias.valorFerias)],
           ['1/3 constitucional', moeda(r.ferias.tercoFerias)],
           ...(r.ferias.diasVendidos > 0
@@ -212,16 +253,23 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
           </p>
         )}
       </Cartao>
-
-    </div>
+      </div>
+    </>
   )
 }
 
 function CartaoBanco({ r, p, mudar }: { r: SimulacaoCLT; p: ParametrosSimulacao; mudar: Mudar }) {
   const f = r.bancoDeHoras.fechamento
   return (
-    <Cartao titulo="Banco de horas" destaque={moeda(r.bancoDeHoras.valor)}
-      legenda={f ? `pago nos fechamentos de ${p.ano} (${horas(r.bancoDeHoras.horasPagasNoAno)})` : 'total de horas extras pagas no ano'}>
+    <section className="cartao largo">
+      <div className="cartao-titulo">
+        <h2>Banco de horas</h2>
+        <p className="destaque">{moeda(r.bancoDeHoras.valor)}</p>
+        <p className="secundario">
+          {f ? `pago nos fechamentos de ${p.ano} (${horas(r.bancoDeHoras.horasPagasNoAno)})` : 'total de horas extras pagas no ano'}
+        </p>
+      </div>
+      <div className="colunas">
       <div className="controles">
         <label>
           Como suas horas extras são tratadas
@@ -264,8 +312,18 @@ function CartaoBanco({ r, p, mudar }: { r: SimulacaoCLT; p: ParametrosSimulacao;
             </label>
           </>
         )}
+        <Linhas itens={[
+          ['Valor da hora', `${moeda(r.valorHora)} (divisor ${r.divisor})`],
+          ['Valor da hora extra', moeda(r.valorHoraExtra)],
+        ]} />
+        {f ? (
+          <p className="nota">O saldo de cada fechamento é pago como hora extra na folha daquele mês, que cai no 5º dia útil do mês seguinte.</p>
+        ) : (
+          <p className="nota">Horas extras habituais entram na média do 13º e das férias (+{moeda(r.mediaHorasExtrasMensal)}/mês de HE).</p>
+        )}
       </div>
 
+      <div className="controles">
       {f && (
         <>
           <h3>Fechamentos de {p.ano}</h3>
@@ -304,174 +362,8 @@ function CartaoBanco({ r, p, mudar }: { r: SimulacaoCLT; p: ParametrosSimulacao;
         </>
       )}
 
-      <Linhas itens={[
-        ['Valor da hora', `${moeda(r.valorHora)} (divisor ${r.divisor})`],
-        ['Valor da hora extra', moeda(r.valorHoraExtra)],
-      ]} />
-      {f ? (
-        <p className="nota">O saldo de cada fechamento é pago como hora extra na folha daquele mês, que cai no 5º dia útil do mês seguinte.</p>
-      ) : (
-        <p className="nota">Horas extras habituais entram na média do 13º e das férias (+{moeda(r.mediaVariaveis)}/mês).</p>
-      )}
-    </Cartao>
-  )
-}
-
-function SalarioMensal({ r, p, mudar, banco, aoAbrirMeses }: {
-  r: SimulacaoCLT; p: ParametrosSimulacao; mudar: Mudar; banco: boolean; aoAbrirMeses: () => void
-}) {
-  const m = r.mensal
-  const mes = MESES[p.mesReferencia - 1]
-  const adicional = Math.round(p.adicionalHoraExtra * 100)
-  const num = (k: keyof ParametrosSimulacao, v: string) => mudar(k, Number(v) as never)
-  const cicloDoMes = r.bancoDeHoras.fechamento?.ciclos.find((c) => c.mesFechamento === p.mesReferencia)
-
-  const proventos: [string, string][] = [[`Salário-base${m.salarioDoHistorico ? ` (salário de ${mes})` : ''}`, moeda(m.proventos.salario)]]
-  if (m.proventos.horasExtrasMedias > 0) proventos.push(['Horas extras (média)', moeda(m.proventos.horasExtrasMedias)])
-  if (m.proventos.sobreaviso > 0)
-    proventos.push([
-      m.sobreavisoLancado
-        ? `Sobreaviso (${hhmm(m.horasSobreaviso)} × 1/3)`
-        : `Sobreaviso (${m.diasSobreaviso} ${m.diasSobreaviso === 1 ? 'dia' : 'dias'} × ${p.horasPorDiaSobreaviso} h × 1/3)`,
-      moeda(m.proventos.sobreaviso),
-    ])
-  if (m.proventos.acionamentoSobreaviso > 0) proventos.push([`Acionamentos (${p.horasAcionamentoMes} h)`, moeda(m.proventos.acionamentoSobreaviso)])
-  if (m.bancoLancado) {
-    if (m.bancoLancado.horasNormal > 0) proventos.push([`Banco de horas ${adicional}% (${hhmm(m.bancoLancado.horasNormal)})`, moeda(m.bancoLancado.valorNormal)])
-    if (m.bancoLancado.horas100 > 0) proventos.push([`Banco de horas 100% (${hhmm(m.bancoLancado.horas100)})`, moeda(m.bancoLancado.valor100)])
-  } else if (m.proventos.bancoDeHoras > 0 && cicloDoMes) {
-    proventos.push([`Fechamento do banco em ${dataCurta(cicloDoMes.fim)} (${horas(cicloDoMes.saldoFinal)})`, moeda(m.proventos.bancoDeHoras)])
-  }
-
-  // De onde veio cada número do mês: estimativa ou holerite.
-  const origem: [string, string][] = [
-    ['Salário', `${moeda(m.proventos.salario)}${m.salarioDoHistorico ? ' · reajuste/histórico' : ''}`],
-    [
-      'Sobreaviso',
-      m.sobreavisoLancado
-        ? `${hhmm(m.horasSobreaviso)} · holerite`
-        : `${m.diasSobreaviso} ${m.diasSobreaviso === 1 ? 'dia' : 'dias'} × ${p.horasPorDiaSobreaviso} h · estimado`,
-    ],
-  ]
-  if (banco) {
-    origem.push([
-      'Banco de horas',
-      m.bancoLancado
-        ? `${hhmm(m.bancoLancado.horasNormal)} a ${adicional}% + ${hhmm(m.bancoLancado.horas100)} a 100% · holerite`
-        : cicloDoMes
-          ? `fechamento ${dataCurta(cicloDoMes.fim)}: ${horas(Math.max(0, cicloDoMes.saldoFinal))} · estimado`
-          : 'não fecha neste mês',
-    ])
-  }
-
-  return (
-    <section className="cartao largo">
-      <div className="cartao-titulo">
-        <h2>Salário do mês</h2>
-        <p className="destaque">{moeda(m.liquido)}</p>
-        <p className="secundario">líquido em conta · {moeda(m.totalComBeneficios)} somando o vale-alimentação</p>
+      {!f && <p className="secundario">Com horas extras pagas em folha, não há fechamentos de banco.</p>}
       </div>
-      <div className="colunas">
-        <div className="controles">
-          <label>
-            Mês de competência
-            <select value={p.mesReferencia} onChange={(e) => num('mesReferencia', e.target.value)}>
-              {MESES.map((nome, i) => <option key={nome} value={i + 1}>{nome}/{p.ano}</option>)}
-            </select>
-          </label>
-          <div className="dados-mes">
-            <h3>Dados de {mes}</h3>
-            <Linhas itens={origem} />
-            <button type="button" className="link" onClick={aoAbrirMeses}>
-              Editar salário, sobreaviso ou lançar o holerite em Mês a mês →
-            </button>
-          </div>
-          <label>
-            Forma de recebimento
-            <select value={p.formaPagamento} onChange={(e) => mudar('formaPagamento', e.target.value as 'integral' | 'adiantamento')}>
-              <option value="integral">Tudo no 5º dia útil</option>
-              <option value="adiantamento">Adiantamento no dia 20 + saldo no 5º dia útil</option>
-            </select>
-          </label>
-          {p.formaPagamento === 'adiantamento' && (
-            <label>
-              Adiantamento (% do salário)
-              <CampoNumero min={0} max={100} step={5} value={Math.round(p.percentualAdiantamento * 100)}
-                onChange={(v) => mudar('percentualAdiantamento', v / 100)} />
-            </label>
-          )}
-          <label>
-            Horas acionadas durante o sobreaviso
-            <CampoNumero min={0} step={0.5} value={p.horasAcionamentoMes} onChange={(v) => mudar('horasAcionamentoMes', v)} />
-          </label>
-          <details className="ajustes">
-            <summary>Simular outros valores de vale e descontos</summary>
-            <label>
-              Vale-alimentação (crédito mensal, R$)
-              <CampoNumero min={0} step={10} value={p.valeAlimentacao} onChange={(v) => mudar('valeAlimentacao', v)} />
-            </label>
-            <label>
-              Desconto do vale-alimentação em folha (R$)
-              <CampoNumero min={0} step={1} value={p.descontoValeAlimentacao} onChange={(v) => mudar('descontoValeAlimentacao', v)} />
-            </label>
-            <label>
-              Convênio médico (R$)
-              <CampoNumero min={0} step={1} value={p.descontoConvenioMedico} onChange={(v) => mudar('descontoConvenioMedico', v)} />
-            </label>
-            <label>
-              Convênio odontológico (R$)
-              <CampoNumero min={0} step={1} value={p.descontoConvenioOdontologico} onChange={(v) => mudar('descontoConvenioOdontologico', v)} />
-            </label>
-            <label>
-              Contribuição sindical (R$)
-              <CampoNumero min={0} step={1} value={p.contribuicaoSindical} onChange={(v) => mudar('contribuicaoSindical', v)} />
-            </label>
-            <p className="nota">Só nesta simulação. Para mudar de vez, use "Meus dados".</p>
-          </details>
-        </div>
-
-        <div className="controles">
-          <h3>Proventos</h3>
-          <Linhas itens={proventos} />
-          <h3>Descontos</h3>
-          <Linhas itens={[
-            ['INSS', `− ${moeda(m.inss)}`],
-            [`IRRF${m.irrf.usouSimplificado ? ' (desconto simplificado)' : ''}`, `− ${moeda(m.irrf.imposto)}`],
-            ['Vale-alimentação', `− ${moeda(m.descontoValeAlimentacao)}`],
-            ...([
-              ['Convênio médico', m.descontoConvenioMedico],
-              ['Convênio odontológico', m.descontoConvenioOdontologico],
-              ['Contribuição sindical', m.contribuicaoSindical],
-            ] as [string, number][])
-              .filter(([, v]) => v > 0)
-              .map(([k, v]) => [k, `− ${moeda(v)}`] as [string, string]),
-          ]} />
-          <h3>Impostos e FGTS</h3>
-          <Linhas itens={[
-            ['Carga tributária (INSS + IRRF)', `${moeda(m.cargaTributaria)} · ${percentual(m.bruto > 0 ? m.cargaTributaria / m.bruto : 0)} do bruto`],
-            ['FGTS (depósito da empresa, 8%)', moeda(m.fgts)],
-          ]} />
-          <h3>Quando cai na conta</h3>
-          <ul className="pagamentos">
-            {m.pagamentos.map((pg) => (
-              <li key={pg.descricao}>
-                <span className="data">{dataCurta(pg.data)}</span>
-                <span>{pg.descricao}</span>
-                <strong>{moeda(pg.valor)}</strong>
-              </li>
-            ))}
-            {m.valeAlimentacao > 0 && (
-              <li>
-                <span className="data">no cartão</span>
-                <span>Vale-alimentação</span>
-                <strong>{moeda(m.valeAlimentacao)}</strong>
-              </li>
-            )}
-          </ul>
-          <p className="nota">
-            Datas pelo 5º dia útil (sábado conta; domingos e feriados nacionais não). Feriados locais podem mudar o dia.
-          </p>
-        </div>
       </div>
     </section>
   )
@@ -481,6 +373,22 @@ function SalarioMensal({ r, p, mudar, banco, aoAbrirMeses }: {
 const dataCurta = (iso: string, comAno = false) => {
   const [a, m, d] = iso.split('-')
   return comAno ? `${d}/${m}/${a}` : `${d}/${m}`
+}
+
+/** De onde vem a média de variáveis: horas médias por mês × valor-hora. */
+function DetalheMedia({ m, adicional }: { m: SimulacaoCLT['decimoTerceiro']['media']; adicional: number }) {
+  if (m.valor === 0) return null
+  const itens: [string, string][] = []
+  if (m.horasSobreaviso > 0) itens.push([`Sobreaviso: ${hhmm(m.horasSobreaviso)}/mês × 1/3`, moeda((m.horasSobreaviso * m.valorHora) / 3)])
+  if (m.horasExtras > 0) itens.push([`HE/banco ${Math.round(adicional * 100)}%: ${hhmm(m.horasExtras)}/mês`, moeda(m.horasExtras * m.valorHora * (1 + adicional))])
+  if (m.horasExtras100 > 0) itens.push([`HE/banco 100%: ${hhmm(m.horasExtras100)}/mês`, moeda(m.horasExtras100 * m.valorHora * 2)])
+  if (m.valorDsr > 0) itens.push(['Média de valor: DSR das horas (em reais, mês a mês)', moeda(m.valorDsr)])
+  return (
+    <details className="ajustes">
+      <summary>Como as médias foram calculadas ({m.meses} meses, valor-hora {moeda(m.valorHora)}{m.dsr !== 'nenhum' ? ', com DSR' : ''})</summary>
+      <Linhas itens={itens} />
+    </details>
+  )
 }
 
 type Mensal = SimulacaoCLT['mensal']

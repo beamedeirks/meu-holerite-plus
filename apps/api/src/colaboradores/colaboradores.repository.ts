@@ -36,6 +36,8 @@ export class ColaboradoresRepository {
         horasSemanais: horasMensais.horasSemanais,
         diasSobreaviso: horasMensais.diasSobreaviso,
         salarioCentavos: horasMensais.salarioCentavos,
+        pprCentavos: horasMensais.pprCentavos,
+        abonoCentavos: horasMensais.abonoCentavos,
         minutosSobreaviso: horasMensais.minutosSobreavisoLancados,
         minutosBancoNormal: horasMensais.minutosBancoNormalLancados,
         minutosBanco100: horasMensais.minutosBanco100Lancados,
@@ -57,6 +59,8 @@ export class ColaboradoresRepository {
       const centavos = linhaDoMes(i)?.salarioCentavos;
       return centavos == null ? null : paraReais(centavos);
     });
+    const pprPorMes = Array.from({ length: 12 }, (_, i) => paraReais(linhaDoMes(i)?.pprCentavos ?? 0));
+    const abonoPorMes = Array.from({ length: 12 }, (_, i) => paraReais(linhaDoMes(i)?.abonoCentavos ?? 0));
     const lancamentosPorMes: LancamentoHolerite[] = Array.from({ length: 12 }, (_, i) => {
       const l = linhaDoMes(i);
       return {
@@ -81,6 +85,8 @@ export class ColaboradoresRepository {
       ...(temAnoAnterior && { horasMediasSemanaisAnoAnterior: doAno(ano - 1) }),
       diasSobreavisoPorMes: sobreaviso,
       salarioPorMes,
+      pprPorMes,
+      abonoPorMes,
       lancamentosPorMes,
       clt:
         c.regime === 'CLT' && clt
@@ -92,13 +98,13 @@ export class ColaboradoresRepository {
               diaFechamentoBanco: clt.diaFechamentoBanco,
               mesReferenciaFechamentoBanco: clt.mesReferenciaFechamentoBanco,
               formaPagamento: clt.formaPagamento,
-              percentualAdiantamento: clt.percentualAdiantamento,
               horasPorDiaSobreaviso: clt.horasPorDiaSobreaviso,
               valeAlimentacao: paraReais(clt.valeAlimentacaoCentavos),
               descontoValeAlimentacao: paraReais(clt.descontoValeAlimentacaoCentavos),
               descontoConvenioMedico: paraReais(clt.descontoConvenioMedicoCentavos),
               descontoConvenioOdontologico: paraReais(clt.descontoConvenioOdontologicoCentavos),
               contribuicaoSindical: paraReais(clt.contribuicaoSindicalCentavos),
+              dsrSobreVariaveis: clt.dsrSobreVariaveis,
             }
           : undefined,
       pj:
@@ -187,7 +193,6 @@ export class ColaboradoresRepository {
             mesReferenciaFechamentoBanco: a.clt.mesReferenciaFechamentoBanco,
           }),
           ...(a.clt?.formaPagamento !== undefined && { formaPagamento: a.clt.formaPagamento }),
-          ...(a.clt?.percentualAdiantamento !== undefined && { percentualAdiantamento: a.clt.percentualAdiantamento }),
           ...(a.clt?.horasPorDiaSobreaviso !== undefined && { horasPorDiaSobreaviso: a.clt.horasPorDiaSobreaviso }),
           ...(a.clt?.valeAlimentacao !== undefined && { valeAlimentacaoCentavos: paraCentavos(a.clt.valeAlimentacao) }),
           ...(a.clt?.descontoValeAlimentacao !== undefined && {
@@ -202,6 +207,7 @@ export class ColaboradoresRepository {
           ...(a.clt?.contribuicaoSindical !== undefined && {
             contribuicaoSindicalCentavos: paraCentavos(a.clt.contribuicaoSindical),
           }),
+          ...(a.clt?.dsrSobreVariaveis !== undefined && { dsrSobreVariaveis: a.clt.dsrSobreVariaveis }),
         };
         await tx
           .insert(configuracoesClt)
@@ -226,7 +232,7 @@ export class ColaboradoresRepository {
   }
 
   /**
-   * Dados mês a mês do ano (horas, sobreaviso, salário, lançamentos do holerite) numa linha
+   * Dados mês a mês do ano (horas, sobreaviso, salário, PPR, abono, lançamentos do holerite) numa linha
    * por mês. Mês ainda sem linha é criado com a jornada como horas; numa linha existente,
    * só as colunas enviadas mudam.
    */
@@ -235,6 +241,8 @@ export class ColaboradoresRepository {
       ...(a.horasMediasSemanaisPorMes && { horasSemanais: sql`excluded.horas_semanais` }),
       ...(a.diasSobreavisoPorMes && { diasSobreaviso: sql`excluded.dias_sobreaviso` }),
       ...(a.salarioPorMes && { salarioCentavos: sql`excluded.salario_centavos` }),
+      ...(a.pprPorMes && { pprCentavos: sql`excluded.ppr_centavos` }),
+      ...(a.abonoPorMes && { abonoCentavos: sql`excluded.abono_centavos` }),
       ...(a.lancamentosPorMes && {
         minutosSobreavisoLancados: sql`excluded.minutos_sobreaviso_lancados`,
         minutosBancoNormalLancados: sql`excluded.minutos_banco_normal_lancados`,
@@ -253,6 +261,8 @@ export class ColaboradoresRepository {
         horasSemanais: a.horasMediasSemanaisPorMes?.[i] ?? jornada,
         ...(a.diasSobreavisoPorMes && { diasSobreaviso: a.diasSobreavisoPorMes[i] }),
         ...(a.salarioPorMes && { salarioCentavos: salario == null ? null : paraCentavos(salario) }),
+        ...(a.pprPorMes && { pprCentavos: a.pprPorMes[i] > 0 ? paraCentavos(a.pprPorMes[i]) : null }),
+        ...(a.abonoPorMes && { abonoCentavos: a.abonoPorMes[i] > 0 ? paraCentavos(a.abonoPorMes[i]) : null }),
         ...(l && {
           minutosSobreavisoLancados: paraMinutos(l.horasSobreaviso),
           minutosBancoNormalLancados: paraMinutos(l.horasBancoNormal),

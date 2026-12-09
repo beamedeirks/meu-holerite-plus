@@ -100,7 +100,6 @@ describe('banco de horas na simulação CLT', () => {
       diaFechamentoBanco: 20,
       mesReferenciaFechamentoBanco: 12,
       formaPagamento: 'integral',
-      percentualAdiantamento: 0.4,
       horasPorDiaSobreaviso: 24,
       valeAlimentacao: 0,
       descontoValeAlimentacao: 0,
@@ -126,6 +125,6 @@ describe('banco de horas na simulação CLT', () => {
   it('horas extras pagas em folha não usam ciclos', () => {
     const pago = simularCLT(c, { ...parametrosIniciais(c, 2026), tratamentoHorasExtras: 'pago' });
     expect(pago.bancoDeHoras.fechamento).toBeNull();
-    expect(pago.mediaVariaveis).toBeGreaterThan(0);
+    expect(pago.mediaHorasExtrasMensal).toBeGreaterThan(0);
   });
 });
