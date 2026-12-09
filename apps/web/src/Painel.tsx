@@ -8,9 +8,11 @@ import {
   type SimulacaoCLT,
   type SimulacaoPJ,
 } from './api'
-import { hhmm, horas, MESES, moeda, percentual } from './formato'
+import { hhmm, horas, horasMinutos, MESES, moeda, percentual } from './formato'
 import { GraficoHoras } from './GraficoHoras'
 import { GraficoVariaveis } from './GraficoVariaveis'
+import { CampoHora } from './CampoHora'
+import { CampoMoeda } from './CampoMoeda'
 import { CampoNumero } from './CampoNumero'
 import { CartaoSalarioMes } from './salario/CartaoSalarioMes'
 import { Parcelas13 } from './salario/Parcelas13'
@@ -81,22 +83,7 @@ export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPe
     setParams((p) => (p ? { ...p, [k]: v } : p))
 
   return (
-    <div className="pagina">
-      <header className="topo">
-        <div>
-          <h1>Olá, {colaborador.nome.split(' ')[0]}</h1>
-          <p className="secundario">
-            {colaborador.cargo} · <span className="selo">{colaborador.regime}</span> · {colaborador.horasSemanaisContrato} h/semana ·{' '}
-            {colaborador.regime === 'CLT' ? 'salário' : 'valor mensal'} {moeda(colaborador.salario)}
-          </p>
-        </div>
-        <div className="acoes">
-          <button className="secundario-btn ativo" aria-current="page">Simulação</button>
-          <button className="secundario-btn" onClick={aoAbrirMeses}>Mês a mês</button>
-          <button className="secundario-btn" onClick={aoEditarPerfil}>Meus dados</button>
-          <button className="secundario-btn" onClick={aoSair}>Sair</button>
-        </div>
-      </header>
+    <>
 
       {boasVindas && (
         <div className="boas-vindas" role="status">
@@ -159,7 +146,7 @@ export function Painel({ colaborador, aoSair, aoEditarPerfil, aoAbrirMeses, aoPe
           </p>
         </>
       )}
-    </div>
+    </>
   )
 }
 
@@ -176,8 +163,8 @@ function CartaoVariaveis({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Pa
         </p>
       </div>
       <div className="kpis">
-        <Kpi rotulo="Sobreaviso no ano" valor={`${hhmm(r.sobreavisoAno.horas)} · ${moeda(r.sobreavisoAno.valor)}`} />
-        <Kpi rotulo="Horas extras pagas no ano" valor={`${hhmm(r.bancoDeHoras.horasPagasNoAno)} · ${moeda(r.bancoDeHoras.valor)}`} />
+        <KpiHorasValor rotulo="Sobreaviso no ano" horasTotais={r.sobreavisoAno.horas} valor={r.sobreavisoAno.valor} />
+        <KpiHorasValor rotulo="Horas extras pagas no ano" horasTotais={r.bancoDeHoras.horasPagasNoAno} valor={r.bancoDeHoras.valor} />
         <Kpi rotulo="Média que entra no 13º e nas férias" valor={`${moeda(r.decimoTerceiro.media.valor)}/mês`} />
       </div>
       <GraficoVariaveis dados={r.variaveisPorMes} mesSelecionado={p.mesReferencia} aoSelecionarMes={(mes) => mudar('mesReferencia', mes)} />
@@ -185,7 +172,7 @@ function CartaoVariaveis({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Pa
   )
 }
 
-/** Simulação CLT: salário do mês primeiro; 13º e férias lado a lado numa linha própria. */
+/** Simulação CLT: salário do mês primeiro; 13º e férias lado a lado; simular aumento por último. */
 function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: ParametrosSimulacao; mudar: Mudar; aoAbrirMeses: () => void }) {
   const banco = r.bancoDeHoras.tratamento === 'banco'
   return (
@@ -193,7 +180,6 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
       <CartaoSalarioMes r={r} p={p} mudar={mudar} banco={banco} aoAbrirMeses={aoAbrirMeses} />
       <CartaoVariaveis r={r} p={p} mudar={mudar} aoAbrirMeses={aoAbrirMeses} />
       <CartaoImpactoExtras r={r} p={p} />
-      <CartaoAumento r={r} p={p} mudar={mudar} />
       <CartaoBanco r={r} p={p} mudar={mudar} />
 
       <div className="linha-dupla" role="group" aria-label="13º salário e férias">
@@ -254,6 +240,8 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
         )}
       </Cartao>
       </div>
+
+      <CartaoAumento r={r} p={p} mudar={mudar} />
     </>
   )
 }
@@ -307,7 +295,7 @@ function CartaoBanco({ r, p, mudar }: { r: SimulacaoCLT; p: ParametrosSimulacao;
             </label>
             <label>
               Horas já compensadas no ciclo atual (folgas)
-              <CampoNumero min={0} step={1} value={p.horasCompensadas}
+              <CampoHora min={0} max={2000} value={p.horasCompensadas}
                 onChange={(v) => mudar('horasCompensadas', v)} />
             </label>
           </>
@@ -428,7 +416,7 @@ function CartaoImpactoExtras({ r, p }: { r: SimulacaoCLT; p: ParametrosSimulacao
   const mes = `${MESES[p.mesReferencia - 1]}/${p.ano}`
   if (!i) {
     return (
-      <Cartao titulo="Sem extras × com extras" destaque={moeda(r.mensal.liquido)} legenda={`líquido em ${mes}: só salário`}>
+      <Cartao titulo="Comparação de valores com horas extras" destaque={moeda(r.mensal.liquido)} legenda={`líquido em ${mes}: só salário`}>
         <p className="nota">
           Neste mês não há horas extras, fechamento de banco nem sobreaviso. Informe dias de sobreaviso ou escolha um mês
           de fechamento para ver quanto os extras somam e quanto vai para impostos.
@@ -440,7 +428,7 @@ function CartaoImpactoExtras({ r, p }: { r: SimulacaoCLT; p: ParametrosSimulacao
   return (
     <section className="cartao largo">
       <div className="cartao-titulo">
-        <h2>Sem extras × com extras</h2>
+        <h2>Comparação de valores com horas extras</h2>
         <p className="destaque">+ {moeda(i.liquidoExtras)}</p>
         <p className="secundario">
           é o que os extras de {mes} somam ao líquido: de {moeda(i.brutoExtras)} brutos, {moeda(i.aumentoCargaTributaria)} vão
@@ -496,9 +484,14 @@ function CartaoAumento({ r, p, mudar }: { r: SimulacaoCLT; p: ParametrosSimulaca
               </select>
             </label>
             <label>
-              {a.tipo === 'valor' ? 'Aumento (R$)' : 'Aumento (%)'}
-              <CampoNumero min={0} step={a.tipo === 'valor' ? 50 : 0.5} value={a.valor}
-                onChange={(v) => mudar('aumentoSalarial', { ...a, valor: Math.max(0, v) })} />
+              {a.tipo === 'valor' ? 'Aumento' : 'Aumento (%)'}
+              {a.tipo === 'valor' ? (
+                <CampoMoeda min={0} value={a.valor}
+                  onChange={(v) => mudar('aumentoSalarial', { ...a, valor: Math.max(0, v) })} />
+              ) : (
+                <CampoNumero min={0} step={0.5} value={a.valor}
+                  onChange={(v) => mudar('aumentoSalarial', { ...a, valor: Math.max(0, v) })} />
+              )}
             </label>
           </div>
           {proj && (
@@ -576,6 +569,19 @@ function Kpi({ rotulo, valor }: { rotulo: string; valor: string }) {
     <div className="kpi">
       <span className="secundario">{rotulo}</span>
       <strong>{valor}</strong>
+    </div>
+  )
+}
+
+function KpiHorasValor({ rotulo, horasTotais, valor }: { rotulo: string; horasTotais: number; valor: number }) {
+  const { horas: h, minutos: m } = horasMinutos(horasTotais)
+  return (
+    <div className="kpi">
+      <span className="secundario">{rotulo}</span>
+      <div className="kpi-horas-valor">
+        <strong className="kpi-tempo">{m > 0 ? `${h}h ${m}m` : `${h}h`}</strong>
+        <strong className="kpi-moeda">{moeda(valor)}</strong>
+      </div>
     </div>
   )
 }

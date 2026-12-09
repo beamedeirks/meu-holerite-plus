@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, NaoAutenticado, type Colaborador, type LancamentoHolerite } from './api'
+import { CampoHora } from './CampoHora'
 import { CampoHoras } from './CampoHoras'
+import { CampoMoeda } from './CampoMoeda'
 import { CampoNumero } from './CampoNumero'
 import { MESES, moeda } from './formato'
 
@@ -35,6 +37,17 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
   const [pagamentos, setPagamentos] = useState<Map<number, { adiantamento: string | null; saldo: string }>>(new Map())
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [dicaPos, setDicaPos] = useState<{ top: number; left: number } | null>(null)
+  const tabelaRef = useRef<HTMLDivElement>(null)
+
+  const mostrarDica = (el: HTMLElement) => {
+    const cont = tabelaRef.current
+    if (!cont) return
+    const r = el.getBoundingClientRect()
+    const cRect = cont.getBoundingClientRect()
+    setDicaPos({ top: r.bottom - cRect.top + 6, left: Math.max(0, r.left - cRect.left) })
+  }
+  const esconderDica = () => setDicaPos(null)
 
   // Datas de pagamento e fechamentos do banco, só para sinalizar na tabela (quem calcula é a API).
   useEffect(() => {
@@ -78,39 +91,38 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
   const temReajuste = salarios.some((s) => s !== c.salario)
 
   return (
-    <form className="pagina" onSubmit={salvar}>
-      <header className="topo">
-        <div>
-          <h1>Mês a mês · {ano}</h1>
+    <form className="secao-pagina" onSubmit={salvar}>
+      <section className="cartao largo">
+        <div className="cartao-titulo">
+          <h2>Mês a mês · {ano}</h2>
           <p className="secundario">O que muda de um mês para o outro. A simulação de cada mês usa esta tabela.</p>
         </div>
-      </header>
-
-      <div className="aviso-referencia" role="note">
-        <strong>Cada linha é o mês de referência do holerite, não o mês em que o dinheiro cai na conta.</strong>
-        <span>
-          {clt
-            ? `Procure no holerite o campo "referência" ou "competência" e preencha nessa linha. Exemplo: o holerite de referência março é pago em abril (5º dia útil), então seus valores vão na linha mar. Abaixo de cada mês aparece quando ele é pago.`
-            : 'Preencha cada mês pelo período trabalhado a que a nota se refere.'}
-        </span>
-      </div>
-
-      <section className="cartao largo">
-        <div className="tabela-rolagem">
-          <table className="mes-a-mes">
-            <thead>
-              <tr className="grupos">
-                <th scope="col" />
-                <th scope="colgroup" colSpan={clt ? 5 : 2}>Seu mês</th>
-                {clt && <th scope="colgroup" colSpan={banco ? 3 : 1} className="grupo-holerite">Lançado do holerite (opcional)</th>}
-              </tr>
-              <tr>
-                <th scope="col">Referência</th>
-                <th scope="col">{clt ? 'Salário (R$)' : 'Valor da nota (R$)'}</th>
+        <div className="tabela-com-dica" ref={tabelaRef}>
+          <div className="tabela-rolagem">
+            <table className="mes-a-mes">
+              <thead>
+                <tr className="grupos">
+                  <th scope="col" />
+                  <th scope="colgroup" colSpan={clt ? 5 : 2}>Seu mês</th>
+                  {clt && <th scope="colgroup" colSpan={banco ? 3 : 1} className="grupo-holerite">Lançado do holerite (opcional)</th>}
+                </tr>
+                <tr>
+                  <th
+                    scope="col"
+                    className="alvo-dica"
+                    tabIndex={0}
+                    onMouseEnter={(e) => mostrarDica(e.currentTarget)}
+                    onMouseLeave={esconderDica}
+                    onFocus={(e) => mostrarDica(e.currentTarget)}
+                    onBlur={esconderDica}
+                  >
+                    <span className="texto-dica">Referência</span>
+                  </th>
+                <th scope="col">{clt ? 'Salário' : 'Valor da nota'}</th>
                 <th scope="col">Horas/semana</th>
                 {clt && <th scope="col">Dias de sobreaviso</th>}
-                {clt && <th scope="col">PPR (R$)</th>}
-                {clt && <th scope="col">Abono indeniz. (R$)</th>}
+                {clt && <th scope="col">PPR</th>}
+                {clt && <th scope="col">Abono indeniz.</th>}
                 {clt && <th scope="col" className="grupo-holerite">Sobreaviso</th>}
                 {banco && <th scope="col" className="grupo-holerite">Banco {adicional}%</th>}
                 {banco && <th scope="col" className="grupo-holerite">Banco 100%</th>}
@@ -124,8 +136,16 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
                 const lancado = l.horasSobreaviso !== null || l.horasBancoNormal !== null || l.horasBanco100 !== null
                 return (
                   <tr key={nome} className={lancado ? 'lancado' : undefined}>
-                    <th scope="row">
-                      <span className="mes-nome">{nome}</span>
+                    <th
+                      scope="row"
+                      className="alvo-dica"
+                      tabIndex={0}
+                      onMouseEnter={(e) => mostrarDica(e.currentTarget)}
+                      onMouseLeave={esconderDica}
+                      onFocus={(e) => mostrarDica(e.currentTarget)}
+                      onBlur={esconderDica}
+                    >
+                      <span className="mes-nome texto-dica">{nome}</span>
                       {fecha && <span className="etiqueta">fecha banco {ddmm(fecha)}</span>}
                       {lancado && <span className="etiqueta holerite">holerite</span>}
                       {pg && (
@@ -136,11 +156,11 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
                       )}
                     </th>
                     <td>
-                      <CampoNumero aria-label={`Salário em ${nome}`} min={0} step={0.01} value={salarios[i]}
+                      <CampoMoeda aria-label={`Salário em ${nome}`} min={0} value={salarios[i]}
                         onChange={(v) => mudarSalario(i, v)} className={salarios[i] !== c.salario ? 'diferente' : undefined} />
                     </td>
                     <td>
-                      <CampoNumero aria-label={`Horas semanais em ${nome}`} min={0} max={100} step={0.5} value={horas[i]}
+                      <CampoHora aria-label={`Horas semanais em ${nome}`} min={0} max={100} value={horas[i]}
                         onChange={(v) => mudar(setHoras, i, v)} />
                     </td>
                     {clt && (
@@ -152,13 +172,13 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
                     )}
                     {clt && (
                       <td>
-                        <CampoNumero aria-label={`PPR em ${nome}`} min={0} step={0.01} value={ppr[i]}
+                        <CampoMoeda aria-label={`PPR em ${nome}`} min={0} value={ppr[i]}
                           onChange={(v) => mudar(setPpr, i, Math.max(0, v))} className={ppr[i] > 0 ? 'diferente' : undefined} />
                       </td>
                     )}
                     {clt && (
                       <td>
-                        <CampoNumero aria-label={`Abono indenizatório em ${nome}`} min={0} step={0.01} value={abono[i]}
+                        <CampoMoeda aria-label={`Abono indenizatório em ${nome}`} min={0} value={abono[i]}
                           onChange={(v) => mudar(setAbono, i, Math.max(0, v))} className={abono[i] > 0 ? 'diferente' : undefined} />
                       </td>
                     )}
@@ -183,8 +203,18 @@ export function MesAMes({ colaborador: c, aoSalvar, aoCancelar, aoExpirar }: Pro
                   </tr>
                 )
               })}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
+          {dicaPos && (
+            <div
+              className="dica-html dica-referencia"
+              role="tooltip"
+              style={{ top: dicaPos.top, left: dicaPos.left }}
+            >
+              <strong>Cada linha é o mês de referência do holerite, não o mês em que o dinheiro cai na conta.</strong>
+            </div>
+          )}
         </div>
 
         <div className="notas-mes">

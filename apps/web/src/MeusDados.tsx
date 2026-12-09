@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api, NaoAutenticado, type AtualizacaoPerfil, type Colaborador } from './api'
 import { MESES } from './formato'
+import { CampoHora } from './CampoHora'
+import { CampoMoeda } from './CampoMoeda'
 import { CampoNumero } from './CampoNumero'
 
 interface Props {
@@ -67,13 +69,11 @@ export function MeusDados({ colaborador, aoSalvar, aoCancelar, aoExpirar }: Prop
 
 
   return (
-    <form className="pagina" onSubmit={salvar}>
-      <header className="topo">
-        <div>
-          <h1>Meus dados</h1>
-          <p className="secundario">{colaborador.email} · as alterações passam a valer nas suas simulações.</p>
-        </div>
-      </header>
+    <form className="secao-pagina" onSubmit={salvar}>
+      <div className="subcabecalho">
+        <h2>Meus dados</h2>
+        <p className="secundario">{colaborador.email} · as alterações passam a valer nas suas simulações.</p>
+      </div>
 
       <div className="grade-cartoes">
         <Secao titulo="Dados pessoais">
@@ -92,72 +92,79 @@ export function MeusDados({ colaborador, aoSalvar, aoCancelar, aoExpirar }: Prop
             </select>
           </label>
           <label>
-            {f.regime === 'CLT' ? 'Salário bruto atual (R$)' : 'Valor mensal atual da nota (R$)'}
-            <CampoNumero min={0} step={0.01} value={f.salario} onChange={(v) => campo('salario', v)} required />
+            {f.regime === 'CLT' ? 'Salário bruto atual' : 'Valor mensal atual da nota'}
+            <CampoMoeda min={0} value={f.salario} onChange={(v) => campo('salario', v)} required />
           </label>
           <p className="nota">Teve reajuste no ano? Informe o salário de cada mês em "Mês a mês", junto com horas, sobreaviso e o que veio no holerite.</p>
-          <label>Jornada semanal contratada (h)<CampoNumero min={1} max={60} step={0.5} value={f.horasSemanaisContrato} onChange={(v) => campo('horasSemanaisContrato', v)} required /></label>
+          <label>Jornada semanal contratada<CampoHora min={1} max={60} value={f.horasSemanaisContrato} onChange={(v) => campo('horasSemanaisContrato', v)} required /></label>
+          {f.regime === 'CLT' && (
+            <>
+              <label>Horas por dia de sobreaviso<CampoHora min={1} max={24} value={f.clt!.horasPorDiaSobreaviso} onChange={(v) => clt('horasPorDiaSobreaviso', v)} /></label>
+              <label>
+                Forma de recebimento
+                <select value={f.clt!.formaPagamento} onChange={(e) => clt('formaPagamento', e.target.value as 'integral' | 'adiantamento')}>
+                  <option value="integral">Tudo no 5º dia útil</option>
+                  <option value="adiantamento">Adiantamento de 40% no dia 20 + saldo no 5º dia útil</option>
+                </select>
+              </label>
+            </>
+          )}
         </Secao>
 
         {f.regime === 'CLT' ? (
-          <Secao titulo="Folha (CLT)">
-            <label>
-              Horas extras
-              <select value={f.clt!.tratamentoHorasExtras} onChange={(e) => clt('tratamentoHorasExtras', e.target.value as 'banco' | 'pago')}>
-                <option value="banco">Banco de horas (compensação)</option>
-                <option value="pago">Pagas em folha todo mês</option>
-              </select>
-            </label>
-            <label>
-              DSR nas médias do 13º e das férias
-              <select value={f.clt!.dsrSobreVariaveis ?? 'horas_extras'} onChange={(e) => clt('dsrSobreVariaveis', e.target.value as 'nenhum' | 'horas_extras' | 'todas')}>
-                <option value="horas_extras">Só nas horas extras / banco pago</option>
-                <option value="todas">Horas extras e sobreaviso</option>
-                <option value="nenhum">Sem DSR</option>
-              </select>
-            </label>
-            <label>Adicional de hora extra (%)<CampoNumero min={50} max={200} step={5} value={Math.round(f.clt!.adicionalHoraExtra * 100)} onChange={(v) => clt('adicionalHoraExtra', v / 100)} /></label>
-            {f.clt!.tratamentoHorasExtras === 'banco' && (
-              <>
-                <div className="linha-2">
+          <>
+            <Secao titulo="Horas extras">
+              <label>
+                Como são tratadas
+                <select value={f.clt!.tratamentoHorasExtras} onChange={(e) => clt('tratamentoHorasExtras', e.target.value as 'banco' | 'pago')}>
+                  <option value="banco">Banco de horas (compensação)</option>
+                  <option value="pago">Pagas em folha todo mês</option>
+                </select>
+              </label>
+              <label>
+                DSR nas médias do 13º e das férias
+                <select value={f.clt!.dsrSobreVariaveis ?? 'horas_extras'} onChange={(e) => clt('dsrSobreVariaveis', e.target.value as 'nenhum' | 'horas_extras' | 'todas')}>
+                  <option value="horas_extras">Só nas horas extras / banco pago</option>
+                  <option value="todas">Horas extras e sobreaviso</option>
+                  <option value="nenhum">Sem DSR</option>
+                </select>
+              </label>
+              <label>Adicional de hora extra (%)<CampoNumero min={50} max={200} step={5} value={Math.round(f.clt!.adicionalHoraExtra * 100)} onChange={(v) => clt('adicionalHoraExtra', v / 100)} /></label>
+              {f.clt!.tratamentoHorasExtras === 'banco' && (
+                <>
+                  <div className="linha-2">
+                    <label>
+                      Banco fecha a cada
+                      <select value={f.clt!.periodoFechamentoBanco} onChange={(e) => clt('periodoFechamentoBanco', Number(e.target.value) === 6 ? 6 : 3)}>
+                        <option value={3}>3 meses</option>
+                        <option value={6}>6 meses</option>
+                      </select>
+                    </label>
+                    <label>No dia<CampoNumero min={1} max={31} value={f.clt!.diaFechamentoBanco} onChange={(v) => clt('diaFechamentoBanco', Math.min(31, Math.max(1, Math.round(v))))} /></label>
+                  </div>
                   <label>
-                    Banco fecha a cada
-                    <select value={f.clt!.periodoFechamentoBanco} onChange={(e) => clt('periodoFechamentoBanco', Number(e.target.value) === 6 ? 6 : 3)}>
-                      <option value={3}>3 meses</option>
-                      <option value={6}>6 meses</option>
+                    Um dos meses de fechamento
+                    <select value={f.clt!.mesReferenciaFechamentoBanco} onChange={(e) => clt('mesReferenciaFechamentoBanco', Number(e.target.value))}>
+                      {MESES.map((nome, i) => <option key={nome} value={i + 1}>{nome}</option>)}
                     </select>
                   </label>
-                  <label>No dia<CampoNumero min={1} max={31} value={f.clt!.diaFechamentoBanco} onChange={(v) => clt('diaFechamentoBanco', Math.min(31, Math.max(1, Math.round(v))))} /></label>
-                </div>
-                <label>
-                  Um dos meses de fechamento
-                  <select value={f.clt!.mesReferenciaFechamentoBanco} onChange={(e) => clt('mesReferenciaFechamentoBanco', Number(e.target.value))}>
-                    {MESES.map((nome, i) => <option key={nome} value={i + 1}>{nome}</option>)}
-                  </select>
-                </label>
-                <label>Horas já compensadas no ciclo atual<CampoNumero min={0} value={f.clt!.horasCompensadas} onChange={(v) => clt('horasCompensadas', v)} /></label>
-              </>
-            )}
-            <label>
-              Forma de recebimento
-              <select value={f.clt!.formaPagamento} onChange={(e) => clt('formaPagamento', e.target.value as 'integral' | 'adiantamento')}>
-                <option value="integral">Tudo no 5º dia útil</option>
-                <option value="adiantamento">Adiantamento de 40% no dia 20 + saldo no 5º dia útil</option>
-              </select>
-            </label>
-            <label>Horas por dia de sobreaviso<CampoNumero min={1} max={24} value={f.clt!.horasPorDiaSobreaviso} onChange={(v) => clt('horasPorDiaSobreaviso', v)} /></label>
-            <label>Vale-alimentação mensal (R$)<CampoNumero min={0} step={0.01} value={f.clt!.valeAlimentacao} onChange={(v) => clt('valeAlimentacao', v)} /></label>
-            <label>Desconto do vale-alimentação em folha (R$)<CampoNumero min={0} step={0.01} value={f.clt!.descontoValeAlimentacao} onChange={(v) => clt('descontoValeAlimentacao', v)} /></label>
-          </Secao>
-        ) : null}
+                  <label>Horas já compensadas no ciclo atual<CampoHora min={0} max={2000} value={f.clt!.horasCompensadas} onChange={(v) => clt('horasCompensadas', v)} /></label>
+                </>
+              )}
+            </Secao>
 
-        {f.regime === 'CLT' ? (
-          <Secao titulo="Outros descontos mensais em folha">
-            <label>Convênio médico (R$)<CampoNumero min={0} step={0.01} value={f.clt!.descontoConvenioMedico} onChange={(v) => clt('descontoConvenioMedico', v)} /></label>
-            <label>Convênio odontológico (R$)<CampoNumero min={0} step={0.01} value={f.clt!.descontoConvenioOdontologico} onChange={(v) => clt('descontoConvenioOdontologico', v)} /></label>
-            <label>Contribuição sindical (R$)<CampoNumero min={0} step={0.01} value={f.clt!.contribuicaoSindical} onChange={(v) => clt('contribuicaoSindical', v)} /></label>
-            <p className="nota">Valores do seu holerite. Esses descontos não reduzem o IR retido na folha: gastos com saúde só entram na declaração anual.</p>
-          </Secao>
+            <Secao titulo="Vale-alimentação">
+              <label>Vale-alimentação mensal<CampoMoeda min={0} value={f.clt!.valeAlimentacao} onChange={(v) => clt('valeAlimentacao', v)} /></label>
+              <label>Desconto do vale-alimentação em folha<CampoMoeda min={0} value={f.clt!.descontoValeAlimentacao} onChange={(v) => clt('descontoValeAlimentacao', v)} /></label>
+            </Secao>
+
+            <Secao titulo="Outros descontos mensais em folha">
+              <label>Convênio médico<CampoMoeda min={0} value={f.clt!.descontoConvenioMedico} onChange={(v) => clt('descontoConvenioMedico', v)} /></label>
+              <label>Convênio odontológico<CampoMoeda min={0} value={f.clt!.descontoConvenioOdontologico} onChange={(v) => clt('descontoConvenioOdontologico', v)} /></label>
+              <label>Contribuição sindical<CampoMoeda min={0} value={f.clt!.contribuicaoSindical} onChange={(v) => clt('contribuicaoSindical', v)} /></label>
+              <p className="nota">Valores do seu holerite. Esses descontos não reduzem o IR retido na folha: gastos com saúde só entram na declaração anual.</p>
+            </Secao>
+          </>
         ) : (
           <Secao titulo="Contrato PJ">
             <label>Alíquota estimada de impostos (%)<CampoNumero min={0} max={50} step={0.5} value={Math.round(f.pj!.aliquotaImpostos * 1000) / 10} onChange={(v) => pj('aliquotaImpostos', v / 100)} /></label>

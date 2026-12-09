@@ -8,10 +8,16 @@ export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 's
 const pct = new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 2 })
 export const percentual = (v: number) => pct.format(v)
 
+/** Horas decimais → partes inteiras de horas e minutos (90,3333 → { horas: 90, minutos: 20 }). */
+export const horasMinutos = (h: number) => {
+  const total = Math.round(h * 60)
+  return { horas: Math.floor(total / 60), minutos: total % 60 }
+}
+
 /** Horas decimais → "hh:mm" do holerite (90,3333 → "90:20"). */
 export const hhmm = (h: number) => {
-  const minutos = Math.round(h * 60)
-  return `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, '0')}`
+  const { horas: hr, minutos: min } = horasMinutos(h)
+  return `${hr}:${String(min).padStart(2, '0')}`
 }
 
 /**

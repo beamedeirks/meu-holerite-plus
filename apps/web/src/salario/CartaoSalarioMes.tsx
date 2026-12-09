@@ -1,5 +1,5 @@
 import type { ParametrosSimulacao, SimulacaoCLT } from '../api'
-import { CampoNumero } from '../CampoNumero'
+import { CampoMoeda } from '../CampoMoeda'
 import { hhmm, horas, MESES, moeda, percentual } from '../formato'
 import { BarraComposicao } from './BarraComposicao'
 import { Holerite, type LinhaHolerite } from './Holerite'
@@ -168,15 +168,15 @@ export function CartaoSalarioMes({ r, p, mudar, banco, aoAbrirMeses }: Props) {
           <details className="ajustes">
             <summary>Simular outros valores de vale e descontos</summary>
             {([
-              ['valeAlimentacao', 'Vale-alimentação (crédito, R$)', 10],
-              ['descontoValeAlimentacao', 'Desconto do vale em folha (R$)', 1],
-              ['descontoConvenioMedico', 'Convênio médico (R$)', 1],
-              ['descontoConvenioOdontologico', 'Convênio odontológico (R$)', 1],
-              ['contribuicaoSindical', 'Contribuição sindical (R$)', 1],
-            ] as const).map(([k, rotulo, passo]) => (
+              ['valeAlimentacao', 'Vale-alimentação (crédito)'],
+              ['descontoValeAlimentacao', 'Desconto do vale em folha'],
+              ['descontoConvenioMedico', 'Convênio médico'],
+              ['descontoConvenioOdontologico', 'Convênio odontológico'],
+              ['contribuicaoSindical', 'Contribuição sindical'],
+            ] as const).map(([k, rotulo]) => (
               <label key={k}>
                 {rotulo}
-                <CampoNumero min={0} step={passo} value={p[k]} onChange={(v) => mudar(k, v)} />
+                <CampoMoeda min={0} value={p[k]} onChange={(v) => mudar(k, v)} />
               </label>
             ))}
             <p className="nota">Só nesta simulação. Para mudar de vez, use "Meus dados".</p>
