@@ -14,7 +14,7 @@ docker-compose.yml   PostgreSQL 18 de desenvolvimento.
 .claude/skills/      Skills do projeto (ver "Skills" abaixo).
 ```
 
-- **Toda regra de cálculo fica na API**, em `apps/api/src/simulacao/domain/` (TypeScript puro, sem Nest), e é coberta por testes em `simulador.spec.ts`, `bancoDeHoras.spec.ts`, `planilha.spec.ts` e `holerite.spec.ts`.
+- **Toda regra de cálculo fica na API**, em `apps/api/src/simulacao/domain/` (TypeScript puro, sem Nest), e é coberta por testes em `simulador.spec.ts`, `bancoDeHoras.spec.ts`, `referencia.spec.ts`, `holerite.spec.ts`, `decimoTerceiro.spec.ts`, `ppr.spec.ts` e `abono.spec.ts`.
   - `tabelas.ts`: tabelas legais (INSS, IRRF, redução da Lei 15.270/2025). Atualize todo ano.
   - `impostos.ts`: INSS progressivo e IRRF (desconto simplificado + redução).
   - `calendario.ts`: 5º dia útil e data do adiantamento (feriados nacionais).
@@ -76,7 +76,7 @@ Antes de concluir uma mudança: `npm test` na raiz e `npx tsc -b` em `apps/web`.
   - Férias: salário atual + média do ano.
 - Férias: venda de até 1/3 dos dias. Abono + 1/3 do abono sem INSS e sem IR.
 - Salário mensal: sobreaviso = 1/3 da hora normal (CLT art. 244 §2º). As horas de sobreaviso do mês = **dias de escala no mês** (`horas_mensais.dias_sobreaviso`, variam mês a mês) × **horas por dia** (padrão 24). Acionamento vale como HE. O banco entra no salário só nos meses de fechamento. Vale-alimentação é crédito à parte e o desconto sai da folha. Convênio médico, convênio odontológico e contribuição sindical são descontos mensais em R$ (só CLT), aplicados depois dos impostos: não reduzem a base do IRRF na fonte (saúde só é dedutível na declaração anual).
-- **IRRF** (`impostos.ts`): imposto da tabela e redução da Lei 15.270 são arredondados ao centavo cada um e depois subtraídos, como no holerite. Rendimento tributável até R$ 5.000 = IR zero (inclusive no 13º, sem simplificado). Caso de referência: `planilha.spec.ts` (valores de exemplo conferidos à mão).
+- **IRRF** (`impostos.ts`): imposto da tabela e redução da Lei 15.270 são arredondados ao centavo cada um e depois subtraídos, como no holerite. Rendimento tributável até R$ 5.000 = IR zero (inclusive no 13º, sem simplificado). Caso de referência: `referencia.spec.ts` (valores de exemplo conferidos à mão). Os testes usam só valores fictícios, nunca dados reais de colaboradores.
 - **FGTS** = 8% do bruto (depósito da empresa, não sai do líquido). **Carga tributária** = INSS + IRRF do mês.
 - **Impacto dos extras** (`calcularImpactoExtras`): recalcula o mês sem HE, banco, sobreaviso e acionamentos e compara com o mês completo: extras brutos, líquidos, aumento de carga tributária, de FGTS e aproveitamento (líquido ÷ bruto do extra). Fica `null` se o mês não tem extras.
 - **Projeção de aumento** (`projetarAumento`, parâmetro `aumentoSalarial` em R$ ou %): recalcula a simulação com o novo salário, mantendo extras e descontos. Como HE, banco e sobreaviso dependem do valor-hora, o bruto sobe um pouco mais que o aumento.

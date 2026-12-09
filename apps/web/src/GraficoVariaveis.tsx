@@ -12,9 +12,9 @@ interface Props {
   aoSelecionarMes: (mes: number) => void
 }
 
-const ALTURA = 220
-const MARGEM = { topo: 16, base: 26, esq: 40, dir: 8 }
-const LARGURA = 720
+const ALTURA = 246
+const MARGEM = { topo: 18, base: 34, esq: 44, dir: 10 }
+const LARGURA = 760
 
 /** Escala "redonda" para o eixo: 0, 50, 100... conforme o maior valor. */
 function passoEixo(max: number) {
@@ -46,16 +46,17 @@ export function GraficoVariaveis({ dados, mesSelecionado, aoSelecionarMes }: Pro
   const areaH = ALTURA - MARGEM.topo - MARGEM.base
   const areaW = LARGURA - MARGEM.esq - MARGEM.dir
   const banda = areaW / 12
-  const barraW = Math.min(series.length === 1 ? 24 : 20, (banda - 12) / series.length - 2)
+  const gapBarras = 4
+  const barraW = Math.min(series.length === 1 ? 28 : 21, (banda - 16) / series.length - gapBarras)
   const y = (v: number) => MARGEM.topo + areaH - (v / max) * areaH
   const ticks = Array.from({ length: Math.floor(max / passo) + 1 }, (_, i) => i * passo)
   const vazio = maxDado === 0
 
-  /** Barra com topo arredondado (4px) e base reta. */
+  /** Barra com topo arredondado (6px) e base reta. */
   const barra = (x: number, v: number) => {
     const topo = y(v)
     const h = Math.max(0, y(0) - topo)
-    const r = Math.min(4, h, barraW / 2)
+    const r = Math.min(6, h, barraW / 2)
     return `M${x},${y(0)} V${topo + r} q0,-${r} ${r},-${r} H${x + barraW - r} q${r},0 ${r},${r} V${y(0)} Z`
   }
 
@@ -113,15 +114,25 @@ export function GraficoVariaveis({ dados, mesSelecionado, aoSelecionarMes }: Pro
       ) : (
         <div className="grafico-area">
           <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label="Horas de sobreaviso e horas extras pagas em cada mês do ano">
+            <defs>
+              <linearGradient id="grad-sobreaviso" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3b8eed" />
+                <stop offset="100%" stopColor="#1d68c7" />
+              </linearGradient>
+              <linearGradient id="grad-extras" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ff8a47" />
+                <stop offset="100%" stopColor="#e55a15" />
+              </linearGradient>
+            </defs>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={MARGEM.esq} x2={LARGURA - MARGEM.dir} y1={y(t)} y2={y(t)} className="grade" />
-                <text x={MARGEM.esq - 6} y={y(t) + 4} className="eixo" textAnchor="end">{t} h</text>
+                <line x1={MARGEM.esq} x2={LARGURA - MARGEM.dir} y1={y(t)} y2={y(t)} className={t === 0 ? 'linha-base' : 'grade'} />
+                <text x={MARGEM.esq - 8} y={y(t) + 4} className="eixo" textAnchor="end">{t} h</text>
               </g>
             ))}
             {dados.map((d, i) => {
               const x0 = MARGEM.esq + banda * i
-              const larguraGrupo = series.length * barraW + (series.length - 1) * 2
+              const larguraGrupo = series.length * barraW + (series.length - 1) * gapBarras
               const inicio = x0 + (banda - larguraGrupo) / 2
               const selecionado = d.mes === mesSelecionado
               return (
@@ -143,15 +154,17 @@ export function GraficoVariaveis({ dados, mesSelecionado, aoSelecionarMes }: Pro
                     }
                   }}
                 >
-                  {/* alvo de hover/clique: a faixa inteira do mês */}
+                  {/* fundo visual e alvo de hover/clique: a faixa inteira do mês */}
+                  <rect x={x0 + 3} y={MARGEM.topo - 4} width={banda - 6} height={areaH + MARGEM.base - 2} rx={10} className="fundo-mes" />
                   <rect x={x0} y={MARGEM.topo} width={banda} height={areaH + MARGEM.base} className="alvo" />
                   {series.map((s, k) => {
                     const v = s.valor(d)
-                    return v > 0 ? <path key={s.chave} className={`barra ${s.classe}`} d={barra(inicio + k * (barraW + 2), v)} /> : null
+                    return v > 0 ? <path key={s.chave} className={`barra ${s.classe}`} d={barra(inicio + k * (barraW + gapBarras), v)} /> : null
                   })}
-                  <text x={x0 + banda / 2} y={ALTURA - 8} className={`eixo${selecionado ? ' eixo-selecionado' : ''}`} textAnchor="middle">
+                  <text x={x0 + banda / 2} y={ALTURA - 12} className={`eixo${selecionado ? ' eixo-selecionado' : ''}`} textAnchor="middle">
                     {MESES[i]}
                   </text>
+                  {selecionado && <circle cx={x0 + banda / 2} cy={ALTURA - 4} r={2.5} className="ponto-selecionado" aria-hidden="true" />}
                 </g>
               )
             })}
