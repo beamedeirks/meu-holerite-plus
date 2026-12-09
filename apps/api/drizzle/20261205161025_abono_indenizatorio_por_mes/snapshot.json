@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c2b9b613-6a5a-42c7-b4ef-aa6e344aac0f",
+  "prevIds": [
+    "29c83ed2-de05-4de6-a5c6-f3af3a7e9a86"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "horas_mensais",
+        "abono_centavos"
+      ],
+      "writes": [
+        "s|col|public.horas_mensais.abono_centavos",
+        "n|col|public.horas_mensais.abono_centavos",
+        "e|col|public.horas_mensais.abono_centavos"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "horas_mensais"
+      ],
+      "writes": [
+        "s|ck|public.horas_mensais.abono_positivo",
+        "n|ck|public.horas_mensais.abono_positivo",
+        "e|ck|public.horas_mensais.abono_positivo",
+        "n|con|public.horas_mensais.abono_positivo"
+      ],
+      "reads": [
+        "n|tbl|public.horas_mensais",
+        "n|sch|public",
+        "n|col|public.horas_mensais.abono_centavos"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "abono_centavos",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "horas_mensais",
+        "name": "abono_positivo",
+        "value": "\"abono_centavos\" IS NULL OR \"abono_centavos\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

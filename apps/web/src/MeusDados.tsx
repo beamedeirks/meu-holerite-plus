@@ -18,7 +18,6 @@ const CLT_PADRAO: NonNullable<Colaborador['clt']> = {
   diaFechamentoBanco: 20,
   mesReferenciaFechamentoBanco: 12,
   formaPagamento: 'integral',
-  percentualAdiantamento: 0.4,
   horasPorDiaSobreaviso: 24,
   valeAlimentacao: 0,
   descontoValeAlimentacao: 0,
@@ -109,6 +108,14 @@ export function MeusDados({ colaborador, aoSalvar, aoCancelar, aoExpirar }: Prop
                 <option value="pago">Pagas em folha todo mês</option>
               </select>
             </label>
+            <label>
+              DSR nas médias do 13º e das férias
+              <select value={f.clt!.dsrSobreVariaveis ?? 'horas_extras'} onChange={(e) => clt('dsrSobreVariaveis', e.target.value as 'nenhum' | 'horas_extras' | 'todas')}>
+                <option value="horas_extras">Só nas horas extras / banco pago</option>
+                <option value="todas">Horas extras e sobreaviso</option>
+                <option value="nenhum">Sem DSR</option>
+              </select>
+            </label>
             <label>Adicional de hora extra (%)<CampoNumero min={50} max={200} step={5} value={Math.round(f.clt!.adicionalHoraExtra * 100)} onChange={(v) => clt('adicionalHoraExtra', v / 100)} /></label>
             {f.clt!.tratamentoHorasExtras === 'banco' && (
               <>
@@ -135,12 +142,9 @@ export function MeusDados({ colaborador, aoSalvar, aoCancelar, aoExpirar }: Prop
               Forma de recebimento
               <select value={f.clt!.formaPagamento} onChange={(e) => clt('formaPagamento', e.target.value as 'integral' | 'adiantamento')}>
                 <option value="integral">Tudo no 5º dia útil</option>
-                <option value="adiantamento">Adiantamento no dia 20 + saldo no 5º dia útil</option>
+                <option value="adiantamento">Adiantamento de 40% no dia 20 + saldo no 5º dia útil</option>
               </select>
             </label>
-            {f.clt!.formaPagamento === 'adiantamento' && (
-              <label>Adiantamento (% do salário)<CampoNumero min={0} max={100} step={5} value={Math.round(f.clt!.percentualAdiantamento * 100)} onChange={(v) => clt('percentualAdiantamento', v / 100)} /></label>
-            )}
             <label>Horas por dia de sobreaviso<CampoNumero min={1} max={24} value={f.clt!.horasPorDiaSobreaviso} onChange={(v) => clt('horasPorDiaSobreaviso', v)} /></label>
             <label>Vale-alimentação mensal (R$)<CampoNumero min={0} step={0.01} value={f.clt!.valeAlimentacao} onChange={(v) => clt('valeAlimentacao', v)} /></label>
             <label>Desconto do vale-alimentação em folha (R$)<CampoNumero min={0} step={0.01} value={f.clt!.descontoValeAlimentacao} onChange={(v) => clt('descontoValeAlimentacao', v)} /></label>

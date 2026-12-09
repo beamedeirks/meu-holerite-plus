@@ -24,6 +24,7 @@ import {
 export const regimeEnum = pgEnum('regime', ['CLT', 'PJ']);
 export const tratamentoHorasExtrasEnum = pgEnum('tratamento_horas_extras', ['banco', 'pago']);
 export const formaPagamentoEnum = pgEnum('forma_pagamento', ['integral', 'adiantamento']);
+export const dsrSobreVariaveisEnum = pgEnum('dsr_sobre_variaveis', ['nenhum', 'horas_extras', 'todas']);
 
 const criadoAtualizado = {
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
@@ -65,6 +66,10 @@ export const horasMensais = pgTable(
     diasSobreaviso: smallint('dias_sobreaviso').notNull().default(0),
     /** Salário vigente no mês (reajuste no meio do ano). null = salário atual do colaborador. */
     salarioCentavos: integer('salario_centavos'),
+    /** PLR/PPR pago no mês de referência (bruto). null = sem PPR. */
+    pprCentavos: integer('ppr_centavos'),
+    /** Abono indenizatório pago no mês de referência. null = sem abono. */
+    abonoCentavos: integer('abono_centavos'),
     /*
      * Lançado do holerite (null = não lançado, vale a estimativa). Em minutos para guardar
      * hh:mm exato (90:20 = 5420).
@@ -78,6 +83,8 @@ export const horasMensais = pgTable(
     check('mes_valido', sql`${t.mes} BETWEEN 1 AND 12`),
     check('dias_sobreaviso_validos', sql`${t.diasSobreaviso} BETWEEN 0 AND 31`),
     check('salario_mes_positivo', sql`${t.salarioCentavos} IS NULL OR ${t.salarioCentavos} >= 0`),
+    check('ppr_positivo', sql`${t.pprCentavos} IS NULL OR ${t.pprCentavos} >= 0`),
+    check('abono_positivo', sql`${t.abonoCentavos} IS NULL OR ${t.abonoCentavos} >= 0`),
     check(
       'lancamentos_validos',
       sql`COALESCE(${t.minutosSobreavisoLancados}, 0) >= 0 AND COALESCE(${t.minutosBancoNormalLancados}, 0) >= 0 AND COALESCE(${t.minutosBanco100Lancados}, 0) >= 0`,
@@ -98,9 +105,6 @@ export const configuracoesClt = pgTable(
   diaFechamentoBanco: smallint('dia_fechamento_banco').notNull().default(20),
   mesReferenciaFechamentoBanco: smallint('mes_referencia_fechamento_banco').notNull().default(12),
   formaPagamento: formaPagamentoEnum('forma_pagamento').notNull().default('integral'),
-  percentualAdiantamento: numeric('percentual_adiantamento', { precision: 3, scale: 2, mode: 'number' })
-    .notNull()
-    .default(0.4),
   horasPorDiaSobreaviso: numeric('horas_por_dia_sobreaviso', { precision: 3, scale: 1, mode: 'number' })
     .notNull()
     .default(24),
@@ -109,6 +113,8 @@ export const configuracoesClt = pgTable(
   descontoConvenioMedicoCentavos: integer('desconto_convenio_medico_centavos').notNull().default(0),
   descontoConvenioOdontologicoCentavos: integer('desconto_convenio_odontologico_centavos').notNull().default(0),
   contribuicaoSindicalCentavos: integer('contribuicao_sindical_centavos').notNull().default(0),
+  /** Reflexo do DSR nas médias de variáveis do 13º e das férias. */
+  dsrSobreVariaveis: dsrSobreVariaveisEnum('dsr_sobre_variaveis').notNull().default('horas_extras'),
   ...criadoAtualizado,
   },
   (t) => [

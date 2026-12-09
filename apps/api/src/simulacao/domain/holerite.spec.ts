@@ -34,7 +34,6 @@ const colaboradora: Colaborador = {
     diaFechamentoBanco: 20,
     mesReferenciaFechamentoBanco: 12,
     formaPagamento: 'adiantamento',
-    percentualAdiantamento: 0.4,
     horasPorDiaSobreaviso: 24,
     valeAlimentacao: 0,
     descontoValeAlimentacao: 0,
@@ -63,8 +62,10 @@ describe('salário por mês (reajuste no meio do ano)', () => {
     expect(ago.mensal.salarioDoHistorico).toBe(false);
   });
 
-  it('13º pelo salário de dezembro', () => {
-    expect(simularCLT(colaboradora, params(3)).decimoTerceiro.bruto).toBe(6600);
+  it('13º pelo salário de dezembro (+ média das variáveis com o valor-hora de dezembro)', () => {
+    const d = simularCLT(colaboradora, params(3)).decimoTerceiro;
+    expect(d.media.valorHora).toBe(30); // 6600 / 220
+    expect(d.bruto).toBeCloseTo(6600 + d.media.valor, 2);
   });
 
   it('PJ: faturamento soma o valor de cada mês', () => {
@@ -121,5 +122,19 @@ describe('lançamento do holerite (março)', () => {
     const s = simularCLT(colaboradora, { ...params(3), aumentoSalarial: { tipo: 'percentual', valor: 10 } });
     expect(s.projecaoAumento!.aumentoBruto).toBe(550);
     expect(s.projecaoAumento!.projetado.proventos.salario).toBe(6050);
+  });
+});
+
+describe('datas de pagamento por mês de referência', () => {
+  it('cada competência é paga no 5º dia útil do mês seguinte; com adiantamento, também no dia 20', () => {
+    const datas = simularCLT(colaboradora, params(3)).pagamentosDoAno;
+    expect(datas).toHaveLength(12);
+    expect(datas[2]).toEqual({ mes: 3, adiantamento: '2026-03-20', saldo: '2026-04-07' });
+    expect(datas[11].saldo).toBe('2027-01-07'); // dezembro cai em janeiro
+  });
+
+  it('pagamento integral: sem adiantamento', () => {
+    const datas = simularCLT(colaboradora, { ...params(3), formaPagamento: 'integral' }).pagamentosDoAno;
+    expect(datas[2]).toEqual({ mes: 3, adiantamento: null, saldo: '2026-04-07' });
   });
 });

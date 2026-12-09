@@ -3,6 +3,12 @@ export type Regime = 'CLT' | 'PJ'
 /** Como as horas além da jornada são tratadas no contrato CLT. */
 export type TratamentoHorasExtras = 'banco' | 'pago'
 
+/**
+ * Reflexo do DSR nas médias de variáveis do 13º e das férias:
+ * nenhum; só nas horas extras/banco pago (Súmula 172 do TST); ou também no sobreaviso.
+ */
+export type DsrSobreVariaveis = 'nenhum' | 'horas_extras' | 'todas'
+
 /** integral: tudo no 5º dia útil. adiantamento: parte no dia 20 + saldo no 5º dia útil. */
 export type FormaPagamento = 'integral' | 'adiantamento'
 
@@ -28,6 +34,13 @@ export interface Colaborador {
    * null (ou ausente) = salário atual (`salario`).
    */
   salarioPorMes?: (number | null)[]
+  /**
+   * Abono indenizatório (ex.: diferenças da convenção coletiva pagas depois) em cada mês de
+   * referência (jan..dez), em R$. Sem INSS e sem FGTS; entra na base do IR do mês.
+   */
+  abonoPorMes?: number[]
+  /** PLR/PPR pago em cada mês de referência (jan..dez), em R$ brutos. 0 = sem PPR no mês. */
+  pprPorMes?: number[]
   /** O que veio no holerite de cada mês (jan..dez): substitui a estimativa daquele mês. */
   lancamentosPorMes?: LancamentoHolerite[]
   clt?: {
@@ -38,13 +51,14 @@ export interface Colaborador {
     diaFechamentoBanco: number // dia do mês em que o banco fecha (ex.: 20)
     mesReferenciaFechamentoBanco: number // 1..12: um dos meses em que o banco fecha
     formaPagamento: FormaPagamento
-    percentualAdiantamento: number // ex.: 0.4 = 40% do salário no dia 20
     horasPorDiaSobreaviso: number // horas de sobreaviso em cada dia de escala (ex.: 24)
     valeAlimentacao: number // crédito mensal no cartão (R$)
     descontoValeAlimentacao: number // desconto mensal em folha (R$)
     descontoConvenioMedico: number // coparticipação/mensalidade descontada em folha (R$)
     descontoConvenioOdontologico: number // (R$)
     contribuicaoSindical: number // valor mensal descontado em folha (R$)
+    /** Ausente = 'horas_extras' (o devido por lei para HE habituais). */
+    dsrSobreVariaveis?: DsrSobreVariaveis
   }
   pj?: {
     aliquotaImpostos: number // ex.: 0.06 (Simples Nacional, anexo III)
@@ -81,10 +95,11 @@ export interface ParametrosSimulacao {
   mesReferenciaFechamentoBanco: number
   diasFeriasDireito: number
   diasVendidos: number
+  /** Reflexo do DSR nas médias de variáveis do 13º e das férias. */
+  dsrSobreVariaveis: DsrSobreVariaveis
   // Salário mensal (CLT)
   mesReferencia: number // 1..12: mês de competência simulado
   formaPagamento: FormaPagamento
-  percentualAdiantamento: number
   diasSobreavisoPorMes: number[]
   horasPorDiaSobreaviso: number
   horasAcionamentoMes: number // horas efetivamente trabalhadas durante o sobreaviso

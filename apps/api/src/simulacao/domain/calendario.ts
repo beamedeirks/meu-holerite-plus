@@ -57,3 +57,18 @@ export function dataAdiantamento(ano: number, mes: number): string {
   while (!ehDiaUtil(d)) d.setDate(d.getDate() - 1);
   return iso(d);
 }
+
+/**
+ * Fator de DSR do mês: dias de descanso (domingos e feriados nacionais) ÷ dias úteis
+ * (segunda a sábado que não são feriado). Reflexo das variáveis habituais no descanso
+ * semanal remunerado (Lei 605/49, art. 7º; Súmula 172 do TST para horas extras).
+ */
+export function fatorDSR(ano: number, mes: number): number {
+  let uteis = 0;
+  let descanso = 0;
+  for (const d = new Date(ano, mes - 1, 1); d.getMonth() === mes - 1; d.setDate(d.getDate() + 1)) {
+    if (ehDiaUtil(d)) uteis++;
+    else descanso++;
+  }
+  return descanso / uteis;
+}

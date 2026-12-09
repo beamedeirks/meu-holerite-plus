@@ -26,6 +26,10 @@ export const atualizacaoPerfilSchema = z
     diasSobreavisoPorMes: z.array(z.number().int().min(0).max(31)).length(12),
     /** Salário de cada mês do ano (reajustes). null = salário atual. */
     salarioPorMes: z.array(dinheiro.nullable()).length(12),
+    /** PLR/PPR bruto pago em cada mês de referência (0 = sem PPR). */
+    pprPorMes: z.array(dinheiro).length(12),
+    /** Abono indenizatório pago em cada mês de referência (0 = sem abono). */
+    abonoPorMes: z.array(dinheiro).length(12),
     /** Lançado do holerite em cada mês, em horas decimais (null = não lançado). */
     lancamentosPorMes: z
       .array(
@@ -47,13 +51,13 @@ export const atualizacaoPerfilSchema = z
         diaFechamentoBanco: z.number().int().min(1).max(31),
         mesReferenciaFechamentoBanco: z.number().int().min(1).max(12),
         formaPagamento: z.enum(['integral', 'adiantamento']),
-        percentualAdiantamento: z.number().min(0).max(1),
         horasPorDiaSobreaviso: z.number().gt(0).max(24),
         valeAlimentacao: dinheiro,
         descontoValeAlimentacao: dinheiro,
         descontoConvenioMedico: dinheiro,
         descontoConvenioOdontologico: dinheiro,
         contribuicaoSindical: dinheiro,
+        dsrSobreVariaveis: z.enum(['nenhum', 'horas_extras', 'todas']),
       })
       .partial()
       .strict(),

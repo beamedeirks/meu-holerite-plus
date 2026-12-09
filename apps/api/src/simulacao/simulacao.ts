@@ -17,9 +17,9 @@ export const parametrosSchema = z.object({
   mesReferenciaFechamentoBanco: z.number().int().min(1).max(12),
   diasFeriasDireito: z.number().int().min(0).max(30),
   diasVendidos: z.number().int().min(0).max(10), // CLT art. 143: até 1/3 das férias
+  dsrSobreVariaveis: z.enum(['nenhum', 'horas_extras', 'todas']),
   mesReferencia: z.number().int().min(1).max(12),
   formaPagamento: z.enum(['integral', 'adiantamento']),
-  percentualAdiantamento: z.number().min(0).max(1),
   diasSobreavisoPorMes: z.array(z.number().int().min(0).max(31)).length(12),
   horasPorDiaSobreaviso: z.number().gt(0).max(24),
   horasAcionamentoMes: z.number().min(0).max(744),

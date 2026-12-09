@@ -33,6 +33,19 @@ export const IRRF_2026: FaixaIRRF[] = [
   { ate: Infinity, aliquota: 0.275, deducao: 908.73 },
 ]
 
+/**
+ * Tabela exclusiva do IR sobre PLR/PPR (Lei 10.101/2000, art. 3º §5º), vigente desde
+ * maio/2025 e mantida em 2026. Incide sobre o total de PLR pago no ano: cada pagamento
+ * retém a diferença entre o IR do acumulado e o já retido. Sem INSS e sem FGTS.
+ */
+export const IR_PLR_2026: FaixaIRRF[] = [
+  { ate: 8214.4, aliquota: 0, deducao: 0 },
+  { ate: 9922.28, aliquota: 0.075, deducao: 616.08 },
+  { ate: 13167.0, aliquota: 0.15, deducao: 1360.25 },
+  { ate: 16380.38, aliquota: 0.225, deducao: 2347.78 },
+  { ate: Infinity, aliquota: 0.275, deducao: 3166.8 },
+]
+
 export const IRRF_DEDUCAO_DEPENDENTE = 189.59
 export const IRRF_DESCONTO_SIMPLIFICADO = 607.2
 

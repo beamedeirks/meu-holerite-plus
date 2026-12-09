@@ -11,7 +11,7 @@ export interface RespostaSimulacao {
 
 /** O que o colaborador pode alterar no perfil (espelha `atualizacaoPerfilSchema` da API). */
 export type AtualizacaoPerfil = Partial<
-  Pick<Colaborador, 'nome' | 'cargo' | 'regime' | 'salario' | 'horasSemanaisContrato' | 'dependentes' | 'dataAdmissao' | 'horasMediasSemanaisPorMes' | 'diasSobreavisoPorMes' | 'salarioPorMes' | 'lancamentosPorMes'>
+  Pick<Colaborador, 'nome' | 'cargo' | 'regime' | 'salario' | 'horasSemanaisContrato' | 'dependentes' | 'dataAdmissao' | 'horasMediasSemanaisPorMes' | 'diasSobreavisoPorMes' | 'salarioPorMes' | 'pprPorMes' | 'abonoPorMes' | 'lancamentosPorMes'>
 > & {
   clt?: Partial<NonNullable<Colaborador['clt']>>
   pj?: Partial<NonNullable<Colaborador['pj']>>

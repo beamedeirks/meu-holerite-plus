@@ -1,5 +1,6 @@
 import {
   INSS_2026,
+  IR_PLR_2026,
   IRRF_2026,
   IRRF_DEDUCAO_DEPENDENTE,
   IRRF_DESCONTO_SIMPLIFICADO,
@@ -77,4 +78,18 @@ export function calcularIRRF(rendimentosTributaveis: number, opcoes: OpcoesIRRF)
     imposto: arredondar(bruto - reducao),
     usouSimplificado,
   }
+}
+
+/** IR da tabela exclusiva de PLR sobre o total de PLR recebido no ano. */
+export function irTabelaPLR(totalNoAno: number): number {
+  const f = IR_PLR_2026.find((x) => totalNoAno <= x.ate)!
+  return arredondar(Math.max(0, totalNoAno * f.aliquota - f.deducao))
+}
+
+/**
+ * IR retido num pagamento de PLR/PPR: IR do acumulado do ano (com este pagamento) menos o
+ * IR do que já tinha sido pago antes no ano.
+ */
+export function calcularIRPLR(valor: number, pagoAntesNoAno: number): number {
+  return arredondar(irTabelaPLR(pagoAntesNoAno + valor) - irTabelaPLR(pagoAntesNoAno))
 }

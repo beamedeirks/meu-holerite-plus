@@ -27,7 +27,6 @@ const colaboradora: Colaborador = {
     diaFechamentoBanco: 20,
     mesReferenciaFechamentoBanco: 12,
     formaPagamento: 'integral',
-    percentualAdiantamento: 0.4,
     horasPorDiaSobreaviso: 24,
     valeAlimentacao: 120,
     descontoValeAlimentacao: 120,

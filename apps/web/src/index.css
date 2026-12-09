@@ -94,10 +94,6 @@ label { display: block; font-size: 0.9rem; }
 .largo { grid-column: 1 / -1; }
 .colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
 h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-sec); margin: 0.25rem 0 0; }
-.pagamentos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.pagamentos li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
-.pagamentos .data { background: #e8f0fb; color: var(--acento); border-radius: 4px; padding: 0.1rem 0.4rem; text-align: center; font-weight: 600; font-size: 0.8rem; }
-.pagamentos strong { font-variant-numeric: tabular-nums; }
 
 /* Perfil */
 .acoes { display: flex; gap: 0.5rem; justify-content: flex-end; }
@@ -143,12 +139,12 @@ h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; colo
 /* Mês a mês */
 .tabela-rolagem { overflow-x: auto; }
 .mes-a-mes { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.mes-a-mes th, .mes-a-mes td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: middle; }
+.mes-a-mes th, .mes-a-mes td { padding: 0.3rem 0.3rem; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: middle; }
 .mes-a-mes thead th { font-size: 0.8rem; color: var(--texto-sec); font-weight: 600; white-space: nowrap; }
 .mes-a-mes .grupos th { border-bottom: none; padding-bottom: 0; text-transform: uppercase; letter-spacing: 0.03em; font-size: 0.72rem; }
 .mes-a-mes tbody th { font-weight: normal; white-space: nowrap; }
 .mes-a-mes .mes-nome { display: inline-block; width: 2.2rem; font-weight: 600; text-transform: capitalize; }
-.mes-a-mes input { width: 100%; min-width: 5.5rem; padding: 0.3rem 0.4rem; font-variant-numeric: tabular-nums; }
+.mes-a-mes input { width: 100%; min-width: 4.6rem; padding: 0.3rem 0.4rem; font-variant-numeric: tabular-nums; }
 .mes-a-mes .grupo-holerite { background: #f3f7fd; }
 .mes-a-mes input.diferente { border-color: var(--acento); background: #f3f7fd; }
 .mes-a-mes input.substituido { color: var(--texto-sec); text-decoration: line-through; }
@@ -157,7 +153,37 @@ h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; colo
 .etiqueta.holerite { background: #e8f0fb; color: var(--acento); border-color: #c9dbf5; }
 .notas-mes { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
 .topo .acoes button.ativo { border-color: var(--acento); color: var(--acento); }
-.dados-mes { display: grid; gap: 0.4rem; }
-.dados-mes h3 { margin: 0.25rem 0 0; }
 details.ajustes summary { cursor: pointer; color: var(--acento); font-size: 0.9rem; }
 details.ajustes[open] { display: grid; gap: 0.6rem; }
+.aviso-referencia { display: grid; gap: 0.25rem; background: #e8f0fb; border: 1px solid #c9dbf5; border-radius: 8px; padding: 0.75rem 1rem; font-size: 0.9rem; }
+.mes-a-mes .pago-em { display: block; font-size: 0.72rem; color: var(--texto-sec); margin-top: 0.1rem; }
+
+/* Gráfico de sobreaviso e horas extras (paleta de referência: azul + laranja, validada para daltonismo) */
+:root { --serie-sobreaviso: #257de0; --serie-extras: #f47230; }
+.grafico-variaveis { display: grid; gap: 0.6rem; }
+.grafico-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.filtros { display: inline-flex; gap: 0.25rem; background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; padding: 0.15rem; }
+.filtro { background: none; color: var(--texto-sec); border: 0; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.85rem; }
+.filtro.ativo { background: var(--superficie); color: var(--texto); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); font-weight: 600; }
+.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; font-size: 0.85rem; color: var(--texto-sec); }
+.legenda .link { font-size: 0.85rem; }
+.marca { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
+.marca.serie-sobreaviso, .grafico .barra.serie-sobreaviso { background: var(--serie-sobreaviso); fill: var(--serie-sobreaviso); }
+.marca.serie-extras, .grafico .barra.serie-extras { background: var(--serie-extras); fill: var(--serie-extras); }
+.grafico-area { position: relative; }
+.grafico-variaveis .alvo { fill: transparent; }
+.grafico-variaveis .grupo-mes { cursor: pointer; outline: none; }
+.grafico-variaveis .grupo-mes.selecionado .alvo { fill: #eef4fc; }
+.grafico-variaveis .grupo-mes.foco .alvo { fill: var(--fundo); }
+.grafico-variaveis .grupo-mes:focus-visible .alvo { stroke: var(--acento); stroke-width: 2; }
+.grafico-variaveis .eixo-selecionado { fill: var(--acento); font-weight: 700; }
+.grafico-vazio { position: absolute; inset: 40% 0 auto; text-align: center; color: var(--texto-sec); font-size: 0.9rem; margin: 0; }
+.dica-html { position: absolute; top: 0; margin: 0 6px; display: grid; gap: 0.2rem; min-width: 210px; max-width: 280px;
+  background: var(--texto); color: #fff; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.8rem; pointer-events: none; z-index: 2;
+  font-variant-numeric: tabular-nums; }
+.dica-html small { margin-left: 0.4rem; color: #cfcfcf; }
+.dica-html em { color: #cfcfcf; font-size: 0.75rem; }
+.tabela-variaveis td, .tabela-variaveis th { text-align: right; }
+.tabela-variaveis tbody th { text-align: left; text-transform: capitalize; }
+.linha-dupla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.colunas > .controles { align-content: start; }

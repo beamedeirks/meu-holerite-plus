@@ -22,7 +22,6 @@ const base: Colaborador = {
     diaFechamentoBanco: 20,
     mesReferenciaFechamentoBanco: 12,
     formaPagamento: 'integral',
-    percentualAdiantamento: 0.4,
     horasPorDiaSobreaviso: 24,
     valeAlimentacao: 0,
     descontoValeAlimentacao: 0,
@@ -90,27 +89,38 @@ describe('férias', () => {
 });
 
 describe('simulação CLT', () => {
-  it('banco de horas não integra 13º/férias', () => {
-    const s = simularCLT(base, parametrosIniciais(base, 2026));
+  it('horas do banco compensadas com folga não integram 13º/férias', () => {
+    // jornada cumprida todo mês: nenhum fechamento paga, então não há média
+    const c = { ...base, horasMediasSemanaisPorMes: Array(12).fill(44) };
+    const s = simularCLT(c, parametrosIniciais(c, 2026));
     expect(s.divisor).toBe(220);
-    expect(s.horas.horasExcedentesAno).toBeCloseTo(130, 1);
-    expect(s.mediaVariaveis).toBe(0);
+    expect(s.decimoTerceiro.media.valor).toBe(0);
     expect(s.decimoTerceiro.bruto).toBe(7500);
     expect(s.decimoTerceiro.primeiraParcela).toBe(3750);
+  });
+
+  it('banco pago no fechamento integra a média do 13º e das férias', () => {
+    const s = simularCLT(base, parametrosIniciais(base, 2026));
+    expect(s.horas.horasExcedentesAno).toBeCloseTo(130, 1);
+    expect(s.decimoTerceiro.media.horasExtras).toBeGreaterThan(0);
+    expect(s.decimoTerceiro.bruto).toBeCloseTo(7500 + s.decimoTerceiro.media.valor, 2);
+    expect(s.remuneracaoBase).toBeCloseTo(7500 + s.ferias.media.valor, 2);
   });
 
   it('horas extras pagas em folha integram a média de 13º e férias', () => {
     const p = { ...parametrosIniciais(base, 2026), tratamentoHorasExtras: 'pago' as const };
     const s = simularCLT(base, p);
-    expect(s.mediaVariaveis).toBeGreaterThan(0);
-    expect(s.decimoTerceiro.bruto).toBeCloseTo(7500 + s.mediaVariaveis, 2);
+    expect(s.mediaHorasExtrasMensal).toBeGreaterThan(0);
+    expect(s.decimoTerceiro.media.valor).toBeGreaterThan(0);
+    expect(s.decimoTerceiro.bruto).toBeCloseTo(7500 + s.decimoTerceiro.media.valor, 2);
   });
 
   it('13º proporcional para quem entrou no ano', () => {
     const c = { ...base, dataAdmissao: '2026-04-10' };
     const s = simularCLT(c, parametrosIniciais(c, 2026));
     expect(s.decimoTerceiro.avos).toBe(9);
-    expect(s.decimoTerceiro.bruto).toBe(5625);
+    expect(s.decimoTerceiro.media.meses).toBe(8); // média de abr a nov
+    expect(s.decimoTerceiro.bruto).toBeCloseTo(((7500 + s.decimoTerceiro.media.valor) * 9) / 12, 2);
   });
 
   it('compara vender ou não as férias', () => {
@@ -147,7 +157,6 @@ describe('salário mensal (CLT)', () => {
     clt: {
       ...base.clt!,
       formaPagamento: 'integral',
-      percentualAdiantamento: 0.4,
       valeAlimentacao: 800,
       descontoValeAlimentacao: 40,
     },

@@ -1,3 +1,4 @@
+import type { LancamentoHolerite } from '../src/simulacao/domain/tipos.js';
 import { Test } from '@nestjs/testing';
 import { StandardSchemaValidationPipe, type INestApplication } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
@@ -156,7 +157,7 @@ describe('Meu Holerite+ (e2e)', () => {
       const { cookie } = await login('ana.souza@exemplo.com');
       const antes = await http().get('/api/me').set('Cookie', cookie).expect(200);
       const vazio = { horasSobreaviso: null, horasBancoNormal: null, horasBanco100: null };
-      const lancamentos = Array.from({ length: 12 }, () => vazio);
+      const lancamentos: LancamentoHolerite[] = Array.from({ length: 12 }, () => vazio);
       lancamentos[2] = { horasSobreaviso: 95 + 38 / 60, horasBancoNormal: 56 + 39 / 60, horasBanco100: 9.25 };
       const salarios = [7600, 7600, 7600, 7600, 7600, 7600, null, null, null, null, null, null];
 
@@ -190,6 +191,48 @@ describe('Meu Holerite+ (e2e)', () => {
         .send({ lancamentosPorMes: [{ horasSobreaviso: 800, horasBancoNormal: null, horasBanco100: null }, ...lancamentos.slice(1)] })
         .expect(400);
       await http().patch('/api/me').set('Cookie', cookie).send({ salarioPorMes: [1, 2] }).expect(400);
+
+      // 13º com média das variáveis: padrão DSR nas HE; dá para trocar no perfil
+      expect(res.body.clt.dsrSobreVariaveis).toBe('horas_extras');
+      expect(mar.body.resultado.decimoTerceiro.media.horasSobreaviso).toBeGreaterThan(0);
+      const semDsr = await http().patch('/api/me').set('Cookie', cookie).send({ clt: { dsrSobreVariaveis: 'nenhum' } }).expect(200);
+      expect(semDsr.body.clt.dsrSobreVariaveis).toBe('nenhum');
+      const sim2 = await http().get('/api/simulacao').set('Cookie', cookie).expect(200);
+      expect(sim2.body.parametros.dsrSobreVariaveis).toBe('nenhum');
+      expect(sim2.body.resultado.decimoTerceiro.media.dsr).toBe('nenhum');
+      await http().patch('/api/me').set('Cookie', cookie).send({ clt: { dsrSobreVariaveis: 'sempre' } }).expect(400);
+      // adiantamento fixo em 40%: não é mais configurável
+      await http().patch('/api/me').set('Cookie', cookie).send({ clt: { percentualAdiantamento: 0.5 } }).expect(400);
+
+      // PPR por mês de referência: IR exclusivo, fora do salário
+      const ppr = Array(12).fill(0);
+      ppr[2] = 10000;
+      const comPpr = await http().patch('/api/me').set('Cookie', cookie).send({ pprPorMes: ppr }).expect(200);
+      expect(comPpr.body.pprPorMes).toEqual(ppr);
+      expect(comPpr.body.salarioPorMes).toEqual(salarios); // o resto do mês continua igual
+      const simPpr = await http()
+        .post('/api/simulacao')
+        .set('Cookie', cookie)
+        .send({ ...sim.body.parametros, mesReferencia: 3 })
+        .expect(200);
+      expect(simPpr.body.resultado.mensal.ppr).toMatchObject({ bruto: 10000, ir: 139.75 });
+      expect(simPpr.body.resultado.mensal.proventos.ppr).toBe(10000);
+      expect(simPpr.body.resultado.mensal.inss).toBe(m.inss); // PPR fora do INSS
+      await http().patch('/api/me').set('Cookie', cookie).send({ pprPorMes: [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }).expect(400);
+
+      // Abono indenizatório em 2 parcelas: sem INSS/FGTS, com IR
+      const abono = Array(12).fill(0);
+      abono[4] = abono[5] = 165;
+      const comAbono = await http().patch('/api/me').set('Cookie', cookie).send({ abonoPorMes: abono }).expect(200);
+      expect(comAbono.body.abonoPorMes).toEqual(abono);
+      expect(comAbono.body.pprPorMes).toEqual(ppr);
+      const mai = await http()
+        .post('/api/simulacao')
+        .set('Cookie', cookie)
+        .send({ ...sim.body.parametros, mesReferencia: 5 })
+        .expect(200);
+      expect(mai.body.resultado.mensal.proventos.abonoIndenizatorio).toBe(165);
+      expect(mai.body.resultado.mensal.baseInss).toBe(mai.body.resultado.mensal.bruto - 165);
     });
 
     it('troca de regime cria a configuração do novo regime', async () => {

@@ -1,0 +1,1 @@
+ALTER TABLE "configuracoes_clt" DROP COLUMN "percentual_adiantamento";
