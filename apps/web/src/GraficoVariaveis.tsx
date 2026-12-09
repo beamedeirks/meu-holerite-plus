@@ -159,7 +159,29 @@ export function GraficoVariaveis({ dados, mesSelecionado, aoSelecionarMes }: Pro
                   <rect x={x0} y={MARGEM.topo} width={banda} height={areaH + MARGEM.base} className="alvo" />
                   {series.map((s, k) => {
                     const v = s.valor(d)
-                    return v > 0 ? <path key={s.chave} className={`barra ${s.classe}`} d={barra(inicio + k * (barraW + gapBarras), v)} /> : null
+                    if (v <= 0) return null
+                    const xBarra = inicio + k * (barraW + gapBarras)
+                    const topo = y(v)
+                    const h = Math.max(0, y(0) - topo)
+                    const cx = xBarra + barraW / 2
+                    const cabeDentro = h >= 42
+                    const cy = cabeDentro ? topo + h / 2 : topo - 5
+                    return (
+                      <g key={s.chave}>
+                        <path className={`barra ${s.classe}`} d={barra(xBarra, v)} />
+                        <text
+                          x={cx}
+                          y={cy}
+                          transform={`rotate(-90 ${cx} ${cy})`}
+                          textAnchor={cabeDentro ? 'middle' : 'start'}
+                          dominantBaseline="central"
+                          className={cabeDentro ? 'barra-valor' : 'barra-valor fora'}
+                          aria-hidden="true"
+                        >
+                          {hhmm(v)}
+                        </text>
+                      </g>
+                    )
                   })}
                   <text x={x0 + banda / 2} y={ALTURA - 12} className={`eixo${selecionado ? ' eixo-selecionado' : ''}`} textAnchor="middle">
                     {MESES[i]}

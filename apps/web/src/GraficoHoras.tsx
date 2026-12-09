@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { horas, MESES } from './formato'
-import { CampoNumero } from './CampoNumero'
+import { CampoHora } from './CampoHora'
 
 interface Props {
   valores: number[] // média de horas semanais por mês
@@ -78,9 +78,8 @@ export function GraficoHoras({ valores, contrato, aoMudar }: Props) {
       <div className="meses" role="group" aria-label="Editar horas semanais médias por mês">
         {valores.map((v, i) => (
           <label key={i} aria-label={`Horas semanais em ${MESES[i]}`}>
-            <CampoNumero min={0}
+            <CampoHora min={0}
               max={100}
-              step={0.5}
               value={v}
               onFocus={() => setFoco(i)}
               onBlur={() => setFoco(null)}

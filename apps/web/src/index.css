@@ -136,6 +136,42 @@ input[type='checkbox'] {
   margin: 0 0.55rem 0 0;
   accent-color: var(--acento);
 }
+.campo-unidade {
+  display: flex;
+  align-items: stretch;
+  margin-top: 0.3rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.campo-unidade:hover { border-color: #c2cde0; }
+.campo-unidade:focus-within {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgb(29 95 214 / 0.14);
+}
+.campo-unidade[data-invalido] { border-color: var(--erro); }
+.campo-unidade-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--texto-sec);
+  background: var(--superficie-suave);
+  user-select: none;
+}
+.campo-unidade-tag.inicio { border-right: 1px solid var(--borda-suave); }
+.campo-unidade-tag.fim { border-left: 1px solid var(--borda-suave); }
+.campo-unidade input {
+  border: 0;
+  border-radius: 0;
+  margin-top: 0;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.campo-unidade input:focus { box-shadow: none; }
 label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto); }
 
 /* Login */
@@ -152,6 +188,16 @@ label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto
   display: grid;
   gap: 1.25rem;
 }
+.secao-pagina {
+  display: grid;
+  gap: 1.25rem;
+}
+.subcabecalho {
+  display: grid;
+  gap: 0.2rem;
+  padding-inline: 0.15rem;
+}
+.subcabecalho h2 { font-size: 1.22rem; }
 
 .topo {
   display: flex;
@@ -255,6 +301,17 @@ label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto
   color: var(--texto);
   font-variant-numeric: tabular-nums;
 }
+.kpi-horas-valor {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+.kpi-tempo,
+.kpi-moeda {
+  white-space: nowrap;
+}
 
 /* Gráfico de horas */
 .grafico svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -281,8 +338,11 @@ label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto
   padding: 0.35rem 0.2rem;
 }
 .meses input { text-align: center; padding: 0.32rem 0.15rem; font-size: 0.85rem; margin-top: 0; font-variant-numeric: tabular-nums; }
+.meses .campo-unidade { margin-top: 0; }
+.meses .campo-unidade-tag { padding: 0 0.35rem; font-size: 0.76rem; }
+.meses .campo-unidade input { padding: 0.32rem 0.2rem; font-size: 0.82rem; min-width: 0; }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .meses { grid-template-columns: repeat(6, 1fr); }
 }
 
@@ -293,9 +353,12 @@ label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto
 /* Perfil / Navegação */
 .acoes {
   display: flex;
-  gap: 0.35rem;
+  gap: 0.65rem;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+.topo .acoes {
+  gap: 0.35rem;
   background: var(--fundo);
   border: 1px solid var(--borda-suave);
   border-radius: 12px;
@@ -410,8 +473,17 @@ label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto
 .mes-a-mes tbody th { font-weight: normal; white-space: nowrap; }
 .mes-a-mes .mes-nome { display: inline-block; width: 2.3rem; font-weight: 700; text-transform: capitalize; color: var(--texto); }
 .mes-a-mes input { width: 100%; min-width: 4.8rem; padding: 0.35rem 0.45rem; font-variant-numeric: tabular-nums; }
+.mes-a-mes .campo-unidade { margin-top: 0; }
+.mes-a-mes .campo-unidade-tag { padding: 0 0.42rem; font-size: 0.76rem; }
+.mes-a-mes .campo-unidade input { min-width: 4.4rem; padding: 0.35rem 0.4rem; }
 .mes-a-mes .grupo-holerite { background: #f2f7ff; }
-.mes-a-mes input.diferente { border-color: var(--acento); background: #f2f7ff; }
+.mes-a-mes input.diferente,
+.mes-a-mes .campo-unidade.diferente { border-color: var(--acento); background: #f2f7ff; }
+.mes-a-mes .campo-unidade.diferente .campo-unidade-tag {
+  background: #e6effe;
+  color: var(--acento);
+  border-color: var(--acento-borda);
+}
 .mes-a-mes input.substituido { color: var(--texto-sec); text-decoration: line-through; }
 .mes-a-mes input[aria-invalid] { border-color: var(--erro); }
 
@@ -433,14 +505,23 @@ label { display: block; font-size: 0.88rem; font-weight: 500; color: var(--texto
 details.ajustes summary { cursor: pointer; color: var(--acento); font-size: 0.88rem; font-weight: 600; }
 details.ajustes[open] { display: grid; gap: 0.7rem; }
 
-.aviso-referencia {
-  display: grid;
-  gap: 0.3rem;
-  background: var(--acento-suave);
-  border: 1px solid var(--acento-borda);
-  border-radius: var(--raio-bloco);
-  padding: 0.85rem 1.1rem;
-  font-size: 0.9rem;
+.tabela-com-dica { position: relative; }
+.alvo-dica { cursor: help; outline: none; }
+.alvo-dica .texto-dica {
+  text-decoration: underline dotted var(--texto-terc);
+  text-underline-offset: 3px;
+}
+.alvo-dica:hover .texto-dica,
+.alvo-dica:focus-visible .texto-dica {
+  color: var(--acento);
+  text-decoration-color: var(--acento);
+}
+.dica-referencia {
+  min-width: 240px;
+  max-width: 320px;
+  margin: 0;
+  line-height: 1.45;
+  z-index: 10;
 }
 .mes-a-mes .pago-em { display: block; font-size: 0.72rem; color: var(--texto-terc); margin-top: 0.12rem; }
 
@@ -505,6 +586,19 @@ details.ajustes[open] { display: grid; gap: 0.7rem; }
 .grafico-variaveis .grupo-mes:focus-visible .fundo-mes { stroke: var(--acento); stroke-width: 2; }
 .grafico-variaveis .eixo-selecionado { fill: var(--acento); font-weight: 800; }
 .grafico-variaveis .ponto-selecionado { fill: var(--acento); }
+.grafico-variaveis .barra-valor {
+  fill: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+}
+.grafico-variaveis .barra-valor.fora {
+  fill: var(--texto-sec);
+  text-shadow: none;
+}
 
 .grafico-vazio { position: absolute; inset: 42% 0 auto; text-align: center; color: var(--texto-sec); font-size: 0.9rem; margin: 0; }
 .dica-html {
@@ -538,6 +632,10 @@ details.ajustes[open] { display: grid; gap: 0.7rem; }
   .pagina { padding: 1rem 0.85rem 2.5rem; gap: 1rem; }
   .topo { padding: 1rem; }
   .cartao { padding: 1.15rem; }
-  .acoes { width: 100%; justify-content: stretch; }
+  .acoes { width: 100%; justify-content: flex-end; }
+  .topo .acoes { width: 100%; justify-content: stretch; }
   .topo .acoes button { flex: 1 1 auto; text-align: center; }
 }
+
+/* A dica do Mês a mês é uma frase: sem a capitalização do nome do mês das outras dicas. */
+.dica-referencia strong { text-transform: none; }
