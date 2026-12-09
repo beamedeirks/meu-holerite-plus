@@ -98,15 +98,24 @@ export function MeusDados({ colaborador, aoSalvar, aoCancelar, aoExpirar }: Prop
           <p className="nota">Teve reajuste no ano? Informe o salário de cada mês em "Mês a mês", junto com horas, sobreaviso e o que veio no holerite.</p>
           <label>Jornada semanal contratada<CampoHora min={1} max={60} value={f.horasSemanaisContrato} onChange={(v) => campo('horasSemanaisContrato', v)} required /></label>
           {f.regime === 'CLT' && (
-            <label>Horas por dia de sobreaviso<CampoHora min={1} max={24} value={f.clt!.horasPorDiaSobreaviso} onChange={(v) => clt('horasPorDiaSobreaviso', v)} /></label>
+            <>
+              <label>Horas por dia de sobreaviso<CampoHora min={1} max={24} value={f.clt!.horasPorDiaSobreaviso} onChange={(v) => clt('horasPorDiaSobreaviso', v)} /></label>
+              <label>
+                Forma de recebimento
+                <select value={f.clt!.formaPagamento} onChange={(e) => clt('formaPagamento', e.target.value as 'integral' | 'adiantamento')}>
+                  <option value="integral">Tudo no 5º dia útil</option>
+                  <option value="adiantamento">Adiantamento de 40% no dia 20 + saldo no 5º dia útil</option>
+                </select>
+              </label>
+            </>
           )}
         </Secao>
 
         {f.regime === 'CLT' ? (
           <>
-            <Secao titulo="Folha (CLT) · Horas e recebimento">
+            <Secao titulo="Horas extras">
               <label>
-                Horas extras
+                Como são tratadas
                 <select value={f.clt!.tratamentoHorasExtras} onChange={(e) => clt('tratamentoHorasExtras', e.target.value as 'banco' | 'pago')}>
                   <option value="banco">Banco de horas (compensação)</option>
                   <option value="pago">Pagas em folha todo mês</option>
@@ -142,13 +151,6 @@ export function MeusDados({ colaborador, aoSalvar, aoCancelar, aoExpirar }: Prop
                   <label>Horas já compensadas no ciclo atual<CampoHora min={0} max={2000} value={f.clt!.horasCompensadas} onChange={(v) => clt('horasCompensadas', v)} /></label>
                 </>
               )}
-              <label>
-                Forma de recebimento
-                <select value={f.clt!.formaPagamento} onChange={(e) => clt('formaPagamento', e.target.value as 'integral' | 'adiantamento')}>
-                  <option value="integral">Tudo no 5º dia útil</option>
-                  <option value="adiantamento">Adiantamento de 40% no dia 20 + saldo no 5º dia útil</option>
-                </select>
-              </label>
             </Secao>
 
             <Secao titulo="Vale-alimentação">
