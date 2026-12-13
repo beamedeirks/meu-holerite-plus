@@ -114,7 +114,19 @@ export interface SimulacaoCLT {
     segundaParcela: number
     liquido: number
   }
-  ferias: CalculoFerias & { semVender: CalculoFerias; ganhoAoVender: number; media: MediaVariaveis }
+  ferias: CalculoFerias & {
+    semVender: CalculoFerias
+    ganhoAoVender: number
+    media: MediaVariaveis
+    /** Dias de direito (descanso + vendidos), como ajustado na tela. */
+    diasDireito: number
+    /** Já programados no ano (descanso + vendidos dos períodos cadastrados). */
+    diasProgramados: number
+    /** O que ainda falta tirar ou vender: é sobre ele que o card calcula. */
+    diasRestantes: number
+    /** Quanto ainda dá para vender: 1/3 do direito menos o já vendido nos períodos. */
+    vendaMaxima: number
+  }
   /** Recibos das férias programadas no ano, em ordem de início. */
   feriasProgramadas: ReciboFerias[]
   /** Pago no holerite × devido pela lei, nos meses em que o colaborador informou o valor pago. */
@@ -415,8 +427,10 @@ export function calcularFerias(
   diasDireito: number,
   diasVendidos: number,
   dependentes: number,
+  /** Máximo que dá para vender (padrão: 1/3 dos dias, CLT art. 143). */
+  limiteVenda = Math.floor(diasDireito / 3),
 ): CalculoFerias {
-  const vendidos = Math.max(0, Math.min(diasVendidos, Math.floor(diasDireito / 3)))
+  const vendidos = Math.max(0, Math.min(diasVendidos, limiteVenda, diasDireito))
   const diasGozados = diasDireito - vendidos
   const valorDia = remuneracaoBase / 30
   const valorFerias = valorDia * diasGozados
@@ -645,8 +659,14 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
 
   const mensal = calcularSalarioMensal(c, p, variaveis)
 
-  const ferias = calcularFerias(remuneracaoBase, p.diasFeriasDireito, p.diasVendidos, c.dependentes)
-  const semVender = calcularFerias(remuneracaoBase, p.diasFeriasDireito, 0, c.dependentes)
+  // Férias já programadas no ano saem do saldo: o card mostra só o que falta receber.
+  const programadasNoAno = feriasProgramadas.filter((x) => x.inicio.startsWith(`${p.ano}-`))
+  const diasProgramados = programadasNoAno.reduce((s, x) => s + x.diasGozados + x.diasVendidos, 0)
+  const vendidosProgramados = programadasNoAno.reduce((s, x) => s + x.diasVendidos, 0)
+  const diasRestantes = Math.max(0, p.diasFeriasDireito - diasProgramados)
+  const vendaMaxima = Math.max(0, Math.min(Math.floor(p.diasFeriasDireito / 3) - vendidosProgramados, diasRestantes))
+  const ferias = calcularFerias(remuneracaoBase, diasRestantes, p.diasVendidos, c.dependentes, vendaMaxima)
+  const semVender = calcularFerias(remuneracaoBase, diasRestantes, 0, c.dependentes)
 
   return {
     regime: 'CLT',
@@ -697,7 +717,16 @@ export function simularCLT(c: Colaborador, p: ParametrosSimulacao): SimulacaoCLT
       segundaParcela: r(segunda),
       liquido: r(primeira + segunda),
     },
-    ferias: { ...ferias, semVender, ganhoAoVender: r(ferias.liquido - semVender.liquido), media: mediaFerias },
+    ferias: {
+      ...ferias,
+      semVender,
+      ganhoAoVender: r(ferias.liquido - semVender.liquido),
+      media: mediaFerias,
+      diasDireito: p.diasFeriasDireito,
+      diasProgramados,
+      diasRestantes,
+      vendaMaxima,
+    },
     feriasProgramadas,
     conferenciaHolerite: conferirHolerite(c, p.adicionalHoraExtra, variaveisPorMes, dsrPorMes),
   }
@@ -761,7 +790,8 @@ function calcularRecibosFerias(
       // Média dos meses do ano antes do início (no 1º mês do ano, ainda não há média).
       const m = media(noAno ? mes - 1 : 0, salario)
       const base = salario + m.valor
-      const calc = calcularFerias(base, f.dias + f.diasVendidos, f.diasVendidos, c.dependentes)
+      // A venda já foi validada no cadastro (até 10 dias no período aquisitivo).
+      const calc = calcularFerias(base, f.dias + f.diasVendidos, f.diasVendidos, c.dependentes, f.diasVendidos)
       return {
         inicio: f.inicio,
         fim: fimDasFerias(f.inicio, f.dias),

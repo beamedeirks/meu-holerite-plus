@@ -211,7 +211,28 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
         </p>
       </Cartao>
 
-      <Cartao titulo="Férias" destaque={moeda(r.ferias.liquido)} legenda={`líquido · ${r.ferias.diasGozados} dias de descanso`}>
+      <Cartao
+        titulo="Férias"
+        destaque={moeda(r.ferias.liquido)}
+        legenda={
+          r.ferias.diasProgramados > 0
+            ? `líquido a receber dos ${r.ferias.diasRestantes} dias restantes`
+            : `líquido · ${r.ferias.diasGozados} dias de descanso`
+        }
+      >
+        {r.ferias.diasProgramados > 0 && (
+          <div className="saldo-ferias" aria-label={`${r.ferias.diasProgramados} dias programados e ${r.ferias.diasRestantes} restantes de ${r.ferias.diasDireito}`}>
+            <div className="saldo-ferias-barra">
+              <span className="saldo-programado" style={{ flexGrow: Math.min(r.ferias.diasProgramados, r.ferias.diasDireito) }}>
+                {r.ferias.diasProgramados} programados
+              </span>
+              {r.ferias.diasRestantes > 0 && (
+                <span className="saldo-restante" style={{ flexGrow: r.ferias.diasRestantes }}>{r.ferias.diasRestantes} restantes</span>
+              )}
+            </div>
+            <span className="secundario">de {r.ferias.diasDireito} dias de direito</span>
+          </div>
+        )}
         {r.feriasProgramadas.length > 0 ? (
           <ul className="ferias-programadas">
             {r.feriasProgramadas.map((x) => (
@@ -226,7 +247,10 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
                 <strong>{moeda(x.liquido)}</strong>
               </li>
             ))}
-            <li className="nota">Clique no período para ver o salário do mês no card acima. A simulação abaixo é livre.</li>
+            <li className="nota">
+              Clique no período para ver o salário do mês no card acima. O cálculo abaixo é só dos dias que ainda faltam
+              {r.ferias.vendaMaxima > 0 ? `; dá para vender até ${r.ferias.vendaMaxima} deles` : ''}.
+            </li>
           </ul>
         ) : (
           <p className="nota">
@@ -236,8 +260,9 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
         )}
         <div className="controles">
           <label>
-            Dias vendidos (abono pecuniário): <strong>{p.diasVendidos}</strong>
-            <input type="range" min={0} max={Math.min(10, Math.floor(p.diasFeriasDireito / 3))} value={p.diasVendidos}
+            Dias vendidos (abono pecuniário): <strong>{r.ferias.diasVendidos}</strong>
+            <input type="range" min={0} max={r.ferias.vendaMaxima} value={Math.min(p.diasVendidos, r.ferias.vendaMaxima)}
+              disabled={r.ferias.vendaMaxima === 0}
               onChange={(e) => mudar('diasVendidos', Number(e.target.value))} />
           </label>
           <label>
@@ -246,19 +271,23 @@ function PainelCLT({ r, p, mudar, aoAbrirMeses }: { r: SimulacaoCLT; p: Parametr
               onChange={(v) => mudar('diasFeriasDireito', v)} />
           </label>
         </div>
-        <Linhas itens={[
-          ['Base (salário atual + média de variáveis)', `${moeda(r.remuneracaoBase)} (+${moeda(r.ferias.media.valor)})`],
-          [`Férias (${r.ferias.diasGozados} dias)`, moeda(r.ferias.valorFerias)],
-          ['1/3 constitucional', moeda(r.ferias.tercoFerias)],
-          ...(r.ferias.diasVendidos > 0
-            ? ([
-                [`Abono (${r.ferias.diasVendidos} dias vendidos)`, moeda(r.ferias.abono)],
-                ['1/3 sobre o abono', moeda(r.ferias.tercoAbono)],
-              ] as [string, string][])
-            : []),
-          ['INSS', `− ${moeda(r.ferias.inss)}`],
-          ['IRRF', `− ${moeda(r.ferias.irrf.imposto)}`],
-        ]} />
+        {r.ferias.diasRestantes === 0 ? (
+          <p className="nota">Todos os {r.ferias.diasDireito} dias já estão programados: não há saldo de férias a receber.</p>
+        ) : (
+          <Linhas itens={[
+            ['Base (salário atual + média de variáveis)', `${moeda(r.remuneracaoBase)} (+${moeda(r.ferias.media.valor)})`],
+            [`Férias (${r.ferias.diasGozados} dias)`, moeda(r.ferias.valorFerias)],
+            ['1/3 constitucional', moeda(r.ferias.tercoFerias)],
+            ...(r.ferias.diasVendidos > 0
+              ? ([
+                  [`Abono (${r.ferias.diasVendidos} dias vendidos)`, moeda(r.ferias.abono)],
+                  ['1/3 sobre o abono', moeda(r.ferias.tercoAbono)],
+                ] as [string, string][])
+              : []),
+            ['INSS', `− ${moeda(r.ferias.inss)}`],
+            ['IRRF', `− ${moeda(r.ferias.irrf.imposto)}`],
+          ]} />
+        )}
         {r.ferias.diasVendidos > 0 && (
           <p className="nota">
             Vendendo {r.ferias.diasVendidos} dias você recebe <strong>{moeda(r.ferias.ganhoAoVender)}</strong> a mais

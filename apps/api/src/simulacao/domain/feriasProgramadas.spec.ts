@@ -125,3 +125,29 @@ describe('recibo com média das variáveis', () => {
     expect(mes(c, 1).feriasProgramadas[0].media.valor).toBe(0);
   });
 });
+
+describe('card Férias: saldo depois das programadas', () => {
+  const sim = (ferias: PeriodoFerias[], diasVendidos = 0) =>
+    simularCLT(com(ferias), { ...parametrosIniciais(com(ferias), 2026), mesReferencia: 2, diasVendidos }).ferias;
+
+  it('15 dias programados: calcula só os 15 restantes', () => {
+    const f = sim([{ inicio: '2026-04-06', dias: 15, diasVendidos: 0 }]);
+    expect(f).toMatchObject({ diasDireito: 30, diasProgramados: 15, diasRestantes: 15, diasGozados: 15, vendaMaxima: 10 });
+    expect(f.valorFerias).toBe(3000); // 6.000 ÷ 30 × 15
+    expect(f.tercoFerias).toBe(1000);
+  });
+
+  it('venda: 1/3 do direito menos o que já foi vendido', () => {
+    const f = sim([{ inicio: '2026-04-06', dias: 15, diasVendidos: 5 }], 10);
+    expect(f).toMatchObject({ diasRestantes: 10, vendaMaxima: 5, diasVendidos: 5, diasGozados: 5 });
+  });
+
+  it('tudo programado: nada a receber', () => {
+    const f = sim([{ inicio: '2026-04-06', dias: 20, diasVendidos: 10 }]);
+    expect(f).toMatchObject({ diasRestantes: 0, diasGozados: 0, liquido: 0 });
+  });
+
+  it('sem férias programadas, continua com os 30 dias', () => {
+    expect(sim([])).toMatchObject({ diasProgramados: 0, diasRestantes: 30, diasGozados: 30 });
+  });
+});

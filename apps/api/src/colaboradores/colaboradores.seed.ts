@@ -21,8 +21,8 @@ export const COLABORADORES_SEED: Colaborador[] = [
     horasMediasSemanaisPorMes: [45, 46, 48, 44, 47, 50, 44, 46, 49, 48, 47, 44],
     // escalas em fins de semana e feriados: varia de 2 a 7 dias por mês
     diasSobreavisoPorMes: [2, 4, 5, 2, 7, 2, 3, 4, 2, 6, 2, 3],
-    // férias de julho: 20 dias de descanso + 10 vendidos (o ano é o da semeadura)
-    feriasProgramadas: [{ inicio: '2000-07-06', dias: 20, diasVendidos: 10 }],
+    // 15 dias de férias em julho; os outros 15 ficam de saldo (o ano é o da semeadura)
+    feriasProgramadas: [{ inicio: '2000-07-06', dias: 15, diasVendidos: 0 }],
     clt: {
       tratamentoHorasExtras: 'banco',
       adicionalHoraExtra: 0.5,

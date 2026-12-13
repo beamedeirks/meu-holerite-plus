@@ -68,6 +68,8 @@ describe('Meu Holerite+ (e2e)', () => {
       const novo = { ...inicial.body.parametros, diasVendidos: 10 };
       const sim = await http().post('/api/simulacao').set('Cookie', cookie).send(novo).expect(200);
       expect(sim.body.resultado.ferias.diasVendidos).toBe(10);
+      // 15 dias já programados no seed: o card calcula o saldo
+      expect(sim.body.resultado.ferias).toMatchObject({ diasProgramados: 15, diasRestantes: 15, diasGozados: 5 });
     });
 
     it('valida os parâmetros da simulação', async () => {
@@ -237,7 +239,7 @@ describe('Meu Holerite+ (e2e)', () => {
 
     it('conferência do holerite: grava o valor pago e compara com o devido', async () => {
       const { cookie } = await login('bruno.lima@exemplo.com');
-      const vazio = { sobreaviso: null, bancoNormal: null, banco100: null, dsr: null };
+      const vazio: Record<'sobreaviso' | 'bancoNormal' | 'banco100' | 'dsr', number | null> = { sobreaviso: null, bancoNormal: null, banco100: null, dsr: null };
       const pagos = Array.from({ length: 12 }, () => ({ ...vazio }));
       pagos[2] = { ...vazio, sobreaviso: 100 };
       const salvo = await http().patch('/api/me').set('Cookie', cookie).send({ valoresPagosPorMes: pagos }).expect(200);

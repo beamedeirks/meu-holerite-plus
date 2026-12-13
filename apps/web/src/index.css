@@ -697,3 +697,10 @@ details.ajustes[open] { display: grid; gap: 0.7rem; }
 .conf-diferenca { font-weight: 600; white-space: nowrap; }
 .conf-diferenca.falta { color: var(--erro); }
 .conf-diferenca.a-mais { color: #047857; }
+
+/* ---- Saldo de férias no card Férias: programado (ciano das férias) × restante */
+.saldo-ferias { display: grid; gap: 0.3rem; margin-bottom: 0.75rem; }
+.saldo-ferias-barra { display: flex; gap: 2px; height: 1.6rem; border-radius: 6px; overflow: hidden; font-size: 0.78rem; font-weight: 600; }
+.saldo-ferias-barra span { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 0.4rem; min-width: 0; }
+.saldo-programado { background: #0e7490; color: #fff; }
+.saldo-restante { background: #ecfeff; color: #0e7490; border: 1px dashed #0e7490; border-radius: 0 6px 6px 0; }
