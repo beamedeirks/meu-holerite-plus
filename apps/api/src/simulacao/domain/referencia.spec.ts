@@ -91,7 +91,9 @@ describe('salário de referência', () => {
     // sem extras = o salário de referência
     expect(i.semExtras.bruto).toBe(6200);
     expect(i.semExtras.liquido).toBe(4936.46);
-    expect(i.brutoExtras).toBeCloseTo(s.mensal.proventos.sobreaviso + s.mensal.proventos.bancoDeHoras, 2);
+    expect(i.brutoExtras).toBeCloseTo(s.mensal.proventos.sobreaviso + s.mensal.proventos.bancoDeHoras + s.mensal.proventos.dsr, 2);
+    // DSR sobre o banco: dezembro tem 26 dias úteis e 5 de descanso (4 domingos + Natal)
+    expect(s.mensal.proventos.dsr).toBeCloseTo((s.mensal.proventos.bancoDeHoras / 26) * 5, 2);
     expect(i.liquidoExtras).toBeCloseTo(i.brutoExtras - i.aumentoCargaTributaria, 2);
     expect(i.aumentoFgts).toBeCloseTo(i.brutoExtras * 0.08, 1);
     // nessa faixa, cerca de metade do extra vira imposto

@@ -64,11 +64,51 @@ export function dataAdiantamento(ano: number, mes: number): string {
  * semanal remunerado (Lei 605/49, art. 7º; Súmula 172 do TST para horas extras).
  */
 export function fatorDSR(ano: number, mes: number): number {
+  const { uteis, descanso } = diasUteisEDescanso(ano, mes);
+  return descanso / uteis;
+}
+
+/** Dias úteis (sábado conta) e de descanso (domingos + feriados nacionais) do mês. */
+export function diasUteisEDescanso(ano: number, mes: number): { uteis: number; descanso: number } {
   let uteis = 0;
   let descanso = 0;
   for (const d = new Date(ano, mes - 1, 1); d.getMonth() === mes - 1; d.setDate(d.getDate() + 1)) {
     if (ehDiaUtil(d)) uteis++;
     else descanso++;
   }
-  return descanso / uteis;
+  return { uteis, descanso };
+}
+
+const deIso = (s: string) => {
+  const [a, m, d] = s.split('-').map(Number);
+  return new Date(a, m - 1, d);
+};
+
+/** Último dia de descanso de férias que começam em `inicio` e duram `dias` dias corridos. */
+export function fimDasFerias(inicio: string, dias: number): string {
+  const d = deIso(inicio);
+  d.setDate(d.getDate() + dias - 1);
+  return iso(d);
+}
+
+/**
+ * Pagamento das férias (CLT art. 145): até 2 dias antes do início. Se esse dia não for útil,
+ * antecipa para o dia útil anterior.
+ */
+export function dataPagamentoFerias(inicio: string): string {
+  const d = deIso(inicio);
+  d.setDate(d.getDate() - 2);
+  while (!ehDiaUtil(d)) d.setDate(d.getDate() - 1);
+  return iso(d);
+}
+
+/** Dias corridos de férias em cada mês do ano (jan..dez); dias fora do ano não contam. */
+export function diasDeFeriasPorMes(inicio: string, dias: number, ano: number): number[] {
+  const porMes = Array<number>(12).fill(0);
+  const d = deIso(inicio);
+  for (let i = 0; i < dias; i++) {
+    if (d.getFullYear() === ano) porMes[d.getMonth()]++;
+    d.setDate(d.getDate() + 1);
+  }
+  return porMes;
 }

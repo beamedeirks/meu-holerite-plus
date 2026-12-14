@@ -7,6 +7,8 @@ export interface LinhaHolerite {
   detalhe?: string // referência: horas, dias, base...
   valor: number
   origem?: Origem
+  /** Texto quando o valor é zero (padrão nos descontos: "isento"). */
+  seZero?: string
 }
 
 const ROTULO_ORIGEM: Record<Origem, string> = {
@@ -18,19 +20,20 @@ const ROTULO_ORIGEM: Record<Origem, string> = {
 }
 
 /** Proventos e descontos lado a lado, como num holerite, com a origem de cada linha. */
-export function Holerite({ proventos, descontos, bruto, totalDescontos, liquido }: {
+export function Holerite({ proventos, descontos, bruto, totalDescontos, liquido, rotuloLiquido = 'Líquido do mês' }: {
   proventos: LinhaHolerite[]
   descontos: LinhaHolerite[]
   bruto: number
   totalDescontos: number
   liquido: number
+  rotuloLiquido?: string
 }) {
   return (
     <div className="holerite">
       <Coluna titulo="Proventos" linhas={proventos} total={bruto} rotuloTotal="Total bruto" />
       <Coluna titulo="Descontos" linhas={descontos} total={totalDescontos} rotuloTotal="Total de descontos" negativo />
       <div className="holerite-liquido">
-        <span>Líquido do mês</span>
+        <span>{rotuloLiquido}</span>
         <strong>{moeda(liquido)}</strong>
       </div>
     </div>
@@ -58,7 +61,7 @@ function Coluna({ titulo, linhas, total, rotuloTotal, negativo }: {
                 </span>
               )}
             </th>
-            <td>{l.valor === 0 && negativo ? 'isento' : `${negativo ? '− ' : ''}${moeda(l.valor)}`}</td>
+            <td>{l.valor === 0 && negativo ? (l.seZero ?? 'isento') : `${negativo ? '− ' : ''}${moeda(l.valor)}`}</td>
           </tr>
         ))}
       </tbody>

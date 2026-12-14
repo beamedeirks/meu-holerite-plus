@@ -310,3 +310,53 @@
   .sm-resumo { padding: 1rem; }
   .sm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- Mês com férias */
+.sm-ferias-periodo { margin: 0.35rem 0 0; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.kpi-ferias dd { color: #0e7490; }
+.aviso-ferias {
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #a5f3fc;
+  border-left: 4px solid #0e7490;
+  border-radius: 10px;
+  background: #f7feff;
+  display: grid;
+  gap: 0.6rem;
+}
+.aviso-ferias p { margin: 0; line-height: 1.5; }
+.aviso-ferias-dias { display: flex; gap: 2px; height: 1.6rem; border-radius: 6px; overflow: hidden; font-size: 0.78rem; font-weight: 600; }
+.aviso-ferias-dias span { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 0.4rem; min-width: 0; }
+.dias-trabalhados { background: #dbe7fb; color: #1d4ed8; }
+.dias-ferias { background: #0e7490; color: #fff; }
+.recibo-ferias {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #a5f3fc;
+  border-radius: 12px;
+  background: #f7feff;
+}
+.recibo-ferias-topo { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.recibo-ferias-topo h3 { margin: 0; }
+.recibo-ferias-topo p { margin: 0.2rem 0 0; }
+.recibo-ferias .nota-base { font-size: 0.88rem; color: var(--texto-sec); margin: 0.6rem 0; }
+.recibo-ferias .holerite { background: var(--superficie); }
+.lp-ferias .lp-ponto { border-color: #0e7490; background: #0e7490; }
+.lp-ferias .lp-texto, .lp-ferias strong { color: #0e7490; }
+
+/* ---- Conferência com o holerite (faltou = vermelho de erro; a mais = verde; confere = neutro) */
+.conferencia-mes {
+  margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 12px;
+  border: 1px solid var(--borda); border-left: 4px solid var(--texto-sec); background: var(--superficie);
+}
+.conferencia-mes.falta { border-left-color: var(--erro); background: #fef6f6; }
+.conferencia-mes.a-mais { border-left-color: #047857; background: #f3fdf8; }
+.conferencia-mes header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.conferencia-mes h3 { margin: 0; }
+.conferencia-mes table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.9rem; }
+.conferencia-mes th, .conferencia-mes td { padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--borda); text-align: right; }
+.conferencia-mes th[scope='row'], .conferencia-mes thead th:first-child { text-align: left; font-weight: 500; }
+.conferencia-mes thead th { font-size: 0.78rem; color: var(--texto-sec); font-weight: 600; }
+.conferencia-mes .link { padding: 0; }
+.conf-diferenca.falta, td.falta, b.falta { color: var(--erro); }
+.conf-diferenca.a-mais, td.a-mais, b.a-mais { color: #047857; }

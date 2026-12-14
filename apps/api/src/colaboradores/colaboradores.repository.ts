@@ -1,9 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
 import { isUniqueViolation, type Database } from '../db/database.js';
-import { colaboradores, configuracoesClt, configuracoesPj, horasMensais } from '../db/schema.js';
-import type { Colaborador, LancamentoHolerite } from '../simulacao/domain/tipos.js';
+import { colaboradores, configuracoesClt, configuracoesPj, feriasPeriodos, horasMensais } from '../db/schema.js';
+import type { Colaborador, LancamentoHolerite, ValoresPagosHolerite } from '../simulacao/domain/tipos.js';
 import type { AtualizacaoPerfil, NovoColaborador } from './perfil.js';
 
 export const paraCentavos = (reais: number) => Math.round(reais * 100);
@@ -41,9 +41,20 @@ export class ColaboradoresRepository {
         minutosSobreaviso: horasMensais.minutosSobreavisoLancados,
         minutosBancoNormal: horasMensais.minutosBancoNormalLancados,
         minutosBanco100: horasMensais.minutosBanco100Lancados,
+        sobreavisoPago: horasMensais.sobreavisoPagoCentavos,
+        bancoNormalPago: horasMensais.bancoNormalPagoCentavos,
+        banco100Pago: horasMensais.banco100PagoCentavos,
+        dsrPago: horasMensais.dsrPagoCentavos,
       })
       .from(horasMensais)
       .where(and(eq(horasMensais.colaboradorId, id), inArray(horasMensais.ano, [ano - 1, ano])));
+
+    // Férias que começam no ano ou no fim do anterior (podem atravessar a virada do ano).
+    const ferias = await this.db
+      .select({ inicio: feriasPeriodos.inicio, dias: feriasPeriodos.dias, diasVendidos: feriasPeriodos.diasVendidos })
+      .from(feriasPeriodos)
+      .where(and(eq(feriasPeriodos.colaboradorId, id), between(feriasPeriodos.inicio, `${ano - 1}-12-01`, `${ano}-12-31`)))
+      .orderBy(asc(feriasPeriodos.inicio));
 
     const { c, clt, pj } = linha;
     // Mês sem registro: assume a jornada contratada.
@@ -69,6 +80,16 @@ export class ColaboradoresRepository {
         horasBanco100: paraHoras(l?.minutosBanco100 ?? null),
       };
     });
+    const reaisOuNull = (centavos: number | null | undefined) => (centavos == null ? null : paraReais(centavos));
+    const valoresPagosPorMes: ValoresPagosHolerite[] = Array.from({ length: 12 }, (_, i) => {
+      const l = linhaDoMes(i);
+      return {
+        sobreaviso: reaisOuNull(l?.sobreavisoPago),
+        bancoNormal: reaisOuNull(l?.bancoNormalPago),
+        banco100: reaisOuNull(l?.banco100Pago),
+        dsr: reaisOuNull(l?.dsrPago),
+      };
+    });
     const temAnoAnterior = horas.some((h) => h.ano === ano - 1);
 
     return {
@@ -88,6 +109,8 @@ export class ColaboradoresRepository {
       pprPorMes,
       abonoPorMes,
       lancamentosPorMes,
+      valoresPagosPorMes,
+      feriasProgramadas: ferias,
       clt:
         c.regime === 'CLT' && clt
           ? {
@@ -182,6 +205,15 @@ export class ColaboradoresRepository {
 
       await this.gravarMeses(tx, id, ano, atual.horasSemanaisContrato, a);
 
+      // Férias do ano: a lista enviada substitui a do ano (só as do colaborador da sessão).
+      if (a.feriasProgramadas) {
+        await tx
+          .delete(feriasPeriodos)
+          .where(and(eq(feriasPeriodos.colaboradorId, id), between(feriasPeriodos.inicio, `${ano}-01-01`, `${ano}-12-31`)));
+        if (a.feriasProgramadas.length > 0)
+          await tx.insert(feriasPeriodos).values(a.feriasProgramadas.map((f) => ({ colaboradorId: id, ...f })));
+      }
+
       if (atual.regime === 'CLT' || a.clt) {
         const clt = {
           ...(a.clt?.tratamentoHorasExtras !== undefined && { tratamentoHorasExtras: a.clt.tratamentoHorasExtras }),
@@ -248,11 +280,19 @@ export class ColaboradoresRepository {
         minutosBancoNormalLancados: sql`excluded.minutos_banco_normal_lancados`,
         minutosBanco100Lancados: sql`excluded.minutos_banco_100_lancados`,
       }),
+      ...(a.valoresPagosPorMes && {
+        sobreavisoPagoCentavos: sql`excluded.sobreaviso_pago_centavos`,
+        bancoNormalPagoCentavos: sql`excluded.banco_normal_pago_centavos`,
+        banco100PagoCentavos: sql`excluded.banco_100_pago_centavos`,
+        dsrPagoCentavos: sql`excluded.dsr_pago_centavos`,
+      }),
     };
     if (Object.keys(colunas).length === 0) return;
 
     const linhas = Array.from({ length: 12 }, (_, i) => {
       const l = a.lancamentosPorMes?.[i];
+      const pago = a.valoresPagosPorMes?.[i];
+      const centavosOuNull = (v: number | null) => (v === null ? null : paraCentavos(v));
       const salario = a.salarioPorMes?.[i];
       return {
         colaboradorId: id,
@@ -267,6 +307,12 @@ export class ColaboradoresRepository {
           minutosSobreavisoLancados: paraMinutos(l.horasSobreaviso),
           minutosBancoNormalLancados: paraMinutos(l.horasBancoNormal),
           minutosBanco100Lancados: paraMinutos(l.horasBanco100),
+        }),
+        ...(pago && {
+          sobreavisoPagoCentavos: centavosOuNull(pago.sobreaviso),
+          bancoNormalPagoCentavos: centavosOuNull(pago.bancoNormal),
+          banco100PagoCentavos: centavosOuNull(pago.banco100),
+          dsrPagoCentavos: centavosOuNull(pago.dsr),
         }),
       };
     });

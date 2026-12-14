@@ -639,3 +639,68 @@ details.ajustes[open] { display: grid; gap: 0.7rem; }
 
 /* A dica do Mês a mês é uma frase: sem a capitalização do nome do mês das outras dicas. */
 .dica-referencia strong { text-transform: none; }
+
+/* ---- Férias (cor própria: ciano, distinta das origens do holerite) */
+.etiqueta.origem-ferias { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
+
+.ferias-do-ano .periodos-ferias { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.6rem; }
+.periodo-ferias {
+  display: grid;
+  grid-template-columns: 10rem 8rem 8rem 1fr auto;
+  gap: 0.75rem;
+  align-items: end;
+  padding: 0.75rem;
+  border: 1px solid #a5f3fc;
+  border-left: 4px solid #0e7490;
+  border-radius: 10px;
+  background: #f7feff;
+}
+.periodo-ferias label { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--texto-sec); }
+.periodo-resumo { display: grid; gap: 0.15rem; align-self: center; }
+.periodo-resumo .link { padding: 0; font-size: inherit; }
+.periodo-ferias .remover {
+  background: none; border: 1px solid var(--borda); color: var(--texto-sec);
+  width: 2rem; height: 2rem; border-radius: 8px; padding: 0; align-self: center; cursor: pointer;
+}
+.periodo-ferias .remover:hover { color: var(--erro); border-color: var(--erro); }
+.erros-ferias { margin: 0.5rem 0; padding-left: 1.2rem; color: var(--erro); font-size: 0.88rem; }
+@media (max-width: 760px) {
+  .periodo-ferias { grid-template-columns: 1fr 1fr; }
+  .periodo-resumo { grid-column: 1 / -1; }
+}
+
+.ferias-programadas { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.35rem; }
+.ferias-programadas li:not(.nota) {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: baseline;
+  padding: 0.45rem 0.6rem; border-left: 3px solid #0e7490; background: #f7feff; border-radius: 6px;
+}
+.ferias-programadas .link { padding: 0; font-weight: 600; }
+.ferias-programadas .link[aria-current] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Conferência do holerite (Mês a mês) */
+.conferencia-resumo {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.8rem;
+  margin: 0.75rem 0; padding: 0.8rem 1rem; border-radius: 10px;
+  border: 1px solid var(--borda); border-left: 4px solid var(--texto-sec);
+}
+.conferencia-resumo.falta { border-left-color: var(--erro); background: #fef6f6; }
+.conferencia-resumo.a-mais { border-left-color: #047857; background: #f3fdf8; }
+.conferencia-resumo strong { font-size: 1.5rem; }
+.conferencia-resumo.falta strong { color: var(--erro); }
+.conferencia-resumo.a-mais strong { color: #047857; }
+.conferencia-rotulo { font-weight: 600; }
+.tabela-conferencia { border-collapse: collapse; width: 100%; }
+.tabela-conferencia th, .tabela-conferencia td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--borda); vertical-align: top; text-align: left; }
+.tabela-conferencia thead th { font-size: 0.8rem; color: var(--texto-sec); font-weight: 600; }
+.tabela-conferencia input { width: 8.5rem; }
+.conf-detalhe { display: block; font-size: 0.76rem; color: var(--texto-sec); margin-top: 0.2rem; min-height: 1em; }
+.conf-diferenca { font-weight: 600; white-space: nowrap; }
+.conf-diferenca.falta { color: var(--erro); }
+.conf-diferenca.a-mais { color: #047857; }
+
+/* ---- Saldo de férias no card Férias: programado (ciano das férias) × restante */
+.saldo-ferias { display: grid; gap: 0.3rem; margin-bottom: 0.75rem; }
+.saldo-ferias-barra { display: flex; gap: 2px; height: 1.6rem; border-radius: 6px; overflow: hidden; font-size: 0.78rem; font-weight: 600; }
+.saldo-ferias-barra span { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 0.4rem; min-width: 0; }
+.saldo-programado { background: #0e7490; color: #fff; }
+.saldo-restante { background: #ecfeff; color: #0e7490; border: 1px dashed #0e7490; border-radius: 0 6px 6px 0; }

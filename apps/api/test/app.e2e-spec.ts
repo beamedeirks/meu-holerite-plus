@@ -68,6 +68,8 @@ describe('Meu Holerite+ (e2e)', () => {
       const novo = { ...inicial.body.parametros, diasVendidos: 10 };
       const sim = await http().post('/api/simulacao').set('Cookie', cookie).send(novo).expect(200);
       expect(sim.body.resultado.ferias.diasVendidos).toBe(10);
+      // 15 dias já programados no seed: o card calcula o saldo
+      expect(sim.body.resultado.ferias).toMatchObject({ diasProgramados: 15, diasRestantes: 15, diasGozados: 5 });
     });
 
     it('valida os parâmetros da simulação', async () => {
@@ -233,6 +235,58 @@ describe('Meu Holerite+ (e2e)', () => {
         .expect(200);
       expect(mai.body.resultado.mensal.proventos.abonoIndenizatorio).toBe(165);
       expect(mai.body.resultado.mensal.baseInss).toBe(mai.body.resultado.mensal.bruto - 165);
+    });
+
+    it('conferência do holerite: grava o valor pago e compara com o devido', async () => {
+      const { cookie } = await login('bruno.lima@exemplo.com');
+      const vazio: Record<'sobreaviso' | 'bancoNormal' | 'banco100' | 'dsr', number | null> = { sobreaviso: null, bancoNormal: null, banco100: null, dsr: null };
+      const pagos = Array.from({ length: 12 }, () => ({ ...vazio }));
+      pagos[2] = { ...vazio, sobreaviso: 100 };
+      const salvo = await http().patch('/api/me').set('Cookie', cookie).send({ valoresPagosPorMes: pagos }).expect(200);
+      expect(salvo.body.valoresPagosPorMes).toEqual(pagos);
+      const sim = await http().get('/api/simulacao').set('Cookie', cookie).expect(200);
+      const conf = sim.body.resultado.conferenciaHolerite;
+      expect(conf.meses).toHaveLength(1);
+      expect(conf.meses[0].linhas[0]).toMatchObject({ linha: 'sobreaviso', pago: 100 });
+      expect(conf.meses[0].linhas[0].diferenca).toBeCloseTo(conf.meses[0].linhas[0].devido - 100, 2);
+      pagos[2] = { ...vazio, dsr: -1 };
+      await http().patch('/api/me').set('Cookie', cookie).send({ valoresPagosPorMes: pagos }).expect(400);
+      await http().patch('/api/me').set('Cookie', cookie).send({ valoresPagosPorMes: [vazio] }).expect(400);
+    });
+
+    it('férias programadas: grava, recalcula o mês e valida a CLT', async () => {
+      const { cookie } = await login('bruno.lima@exemplo.com');
+      const ano = new Date().getFullYear();
+      const ferias = [
+        { inicio: `${ano}-07-06`, dias: 20, diasVendidos: 10 },
+        { inicio: `${ano}-11-09`, dias: 10, diasVendidos: 0 },
+      ];
+      const salvo = await http().patch('/api/me').set('Cookie', cookie).send({ feriasProgramadas: ferias }).expect(200);
+      expect(salvo.body.feriasProgramadas).toEqual(ferias);
+
+      const sim = await http().get('/api/simulacao').set('Cookie', cookie).expect(200);
+      const jul = await http()
+        .post('/api/simulacao')
+        .set('Cookie', cookie)
+        .send({ ...sim.body.parametros, mesReferencia: 7 })
+        .expect(200);
+      const r = jul.body.resultado;
+      expect(r.feriasProgramadas).toHaveLength(2);
+      expect(r.feriasProgramadas[0]).toMatchObject({ mes: 7, fim: `${ano}-07-25`, diasGozados: 20, diasVendidos: 10 });
+      expect(r.mensal.ferias).toMatchObject({ diasNoMes: 20, diasTrabalhados: 10 });
+      expect(r.mensal.ferias.recibos).toHaveLength(1);
+
+      // um período de 14+ dias é obrigatório ao dividir; sem sobreposição; até 3 períodos
+      const enviar = (f: unknown) => http().patch('/api/me').set('Cookie', cookie).send({ feriasProgramadas: f });
+      await enviar([{ inicio: `${ano}-03-02`, dias: 10, diasVendidos: 0 }, { inicio: `${ano}-08-03`, dias: 10, diasVendidos: 0 }]).expect(400);
+      await enviar([{ inicio: `${ano}-03-02`, dias: 20, diasVendidos: 0 }, { inicio: `${ano}-03-15`, dias: 5, diasVendidos: 0 }]).expect(400);
+      await enviar([{ inicio: `${ano}-03-02`, dias: 20, diasVendidos: 11 }]).expect(400);
+      await enviar([{ inicio: `${ano}-03-02`, dias: 4, diasVendidos: 0 }]).expect(400);
+      await enviar([{ inicio: `${ano + 1}-03-02`, dias: 20, diasVendidos: 0 }]).expect(400);
+
+      // lista vazia remove as férias do ano
+      const limpo = await enviar([]).expect(200);
+      expect(limpo.body.feriasProgramadas).toEqual([]);
     });
 
     it('troca de regime cria a configuração do novo regime', async () => {

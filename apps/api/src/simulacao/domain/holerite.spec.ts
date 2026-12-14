@@ -87,7 +87,16 @@ describe('lançamento do holerite (março)', () => {
   it('banco: 50:30 a 50% e 08:45 a 100% no lugar do saldo estimado do ciclo', () => {
     expect(mar.bancoLancado).toMatchObject({ horasNormal: 50.5, horas100: 8.75, valorNormal: 1893.75, valor100: 437.5 });
     expect(mar.proventos.bancoDeHoras).toBe(2331.25);
-    expect(mar.bruto).toBe(8584.03); // 5.500 + 752,78 + 2.331,25
+    // DSR sobre o banco (HE): 2.331,25 ÷ 26 dias úteis × 5 domingos = 448,32
+    expect(mar.dsr).toEqual({ sobre: 'horas_extras', base: 2331.25, diasUteis: 26, diasDescanso: 5 });
+    expect(mar.proventos.dsr).toBe(448.32);
+    expect(mar.bruto).toBe(9032.35); // 5.500 + 752,78 + 2.331,25 + 448,32
+  });
+
+  it('DSR sobre todas as variáveis inclui o sobreaviso; "nenhum" zera', () => {
+    const todas = simularCLT(colaboradora, { ...params(3), dsrSobreVariaveis: 'todas' }).mensal;
+    expect(todas.proventos.dsr).toBe(593.08); // (752,78 + 2.331,25) ÷ 26 × 5
+    expect(simularCLT(colaboradora, { ...params(3), dsrSobreVariaveis: 'nenhum' }).mensal.proventos.dsr).toBe(0);
   });
 
   it('o ciclo de março mostra o lançado e o total do ano usa esse valor', () => {
@@ -116,7 +125,8 @@ describe('lançamento do holerite (março)', () => {
   it('sem extras × com extras zera também o que foi lançado', () => {
     const i = simularCLT(colaboradora, params(3)).impactoExtras!;
     expect(i.semExtras.bruto).toBe(5500);
-    expect(i.brutoExtras).toBe(3084.03); // 752,78 + 2.331,25
+    expect(i.semExtras.proventos.dsr).toBe(0);
+    expect(i.brutoExtras).toBe(3532.35); // 752,78 + 2.331,25 + DSR 448,32
   });
 
   it('projeção de aumento parte do salário do mês simulado', () => {

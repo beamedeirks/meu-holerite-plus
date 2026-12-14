@@ -2,7 +2,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { COLABORADORES_SEED, SENHA_DEMO } from '../colaboradores/colaboradores.seed.js';
 import { normalizarEmail, paraCentavos } from '../colaboradores/colaboradores.repository.js';
 import type { Database } from './database.js';
-import { colaboradores, configuracoesClt, configuracoesPj, horasMensais } from './schema.js';
+import { colaboradores, configuracoesClt, configuracoesPj, feriasPeriodos, horasMensais } from './schema.js';
 
 /**
  * Cria os colaboradores de demonstração. Idempotente: quem já existe (mesmo e-mail)
@@ -42,6 +42,10 @@ export async function semearDemonstracao(db: Database, hasher: PasswordHasher, a
           diasSobreaviso: c.diasSobreavisoPorMes[i] ?? 0,
         })),
       );
+      if (c.feriasProgramadas?.length)
+        await tx.insert(feriasPeriodos).values(
+          c.feriasProgramadas.map((f) => ({ colaboradorId: novo.id, ...f, inicio: `${ano}${f.inicio.slice(4)}` })),
+        );
       if (c.clt) {
         const {
           valeAlimentacao,

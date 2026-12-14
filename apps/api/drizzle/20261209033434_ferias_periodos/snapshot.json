@@ -1,0 +1,274 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "83f66216-c915-48c8-81d3-084e63734df8",
+  "prevIds": [
+    "17efe44a-9d59-4484-891d-d9cc77c88bb8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ferias_periodos"
+      ],
+      "writes": [
+        "s|tbl|public.ferias_periodos",
+        "n|tbl|public.ferias_periodos",
+        "e|tbl|public.ferias_periodos",
+        "n|rel|public.ferias_periodos",
+        "n|type|public.ferias_periodos",
+        "n|rel|public.ferias_periodos_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ferias_periodos",
+        "ferias_periodos_colaborador_inicio_idx"
+      ],
+      "writes": [
+        "s|idx|public.ferias_periodos_colaborador_inicio_idx",
+        "n|idx|public.ferias_periodos_colaborador_inicio_idx",
+        "e|idx|public.ferias_periodos_colaborador_inicio_idx",
+        "n|rel|public.ferias_periodos_colaborador_inicio_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ferias_periodos",
+        "n|sch|public",
+        "n|col|public.ferias_periodos.colaborador_id",
+        "n|col|public.ferias_periodos.inicio"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ferias_periodos"
+      ],
+      "writes": [
+        "s|fk|public.ferias_periodos.ferias_periodos_colaborador_id_colaboradores_id_fkey",
+        "n|fk|public.ferias_periodos.ferias_periodos_colaborador_id_colaboradores_id_fkey",
+        "e|fk|public.ferias_periodos.ferias_periodos_colaborador_id_colaboradores_id_fkey",
+        "n|con|public.ferias_periodos.ferias_periodos_colaborador_id_colaboradores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ferias_periodos",
+        "n|sch|public",
+        "n|tbl|public.colaboradores",
+        "n|sch|public",
+        "n|col|public.ferias_periodos.colaborador_id",
+        "n|col|public.colaboradores.id",
+        "e|uniqueness|public.colaboradores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ferias_periodos",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "colaborador_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "inicio",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "dias",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "dias_vendidos",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "criado_em",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "ferias_periodos_colaborador_inicio_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "colaborador_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "inicio",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "ferias_periodos_colaborador_id_colaboradores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "colaborador_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "colaboradores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "ferias_periodos_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "ferias_dias_validos",
+        "value": "\"dias\" BETWEEN 5 AND 30",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "ferias_vendidos_validos",
+        "value": "\"dias_vendidos\" BETWEEN 0 AND 10",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ferias_periodos",
+        "name": "ferias_total_valido",
+        "value": "\"dias\" + \"dias_vendidos\" <= 30",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
